@@ -11,13 +11,13 @@ type IconName = ComponentProps<typeof Ionicons>['name'];
 const CONDITIONS: { key: Condition; text: string; icon: IconName; color: string }[] = [
   {
     key: 'neuf',
-    text: 'Produit jamais ouvert, sous emballage d’origine. Garantie constructeur 12 mois.',
+    text: 'Produit jamais ouvert, sous emballage d’origine. Garantie 6 mois.',
     icon: 'cube-outline',
     color: '#1E3A8A',
   },
   {
     key: 'reconditionne',
-    text: 'Testé sur 40 points de contrôle, remis à neuf, état esthétique Grade A+.',
+    text: 'Testé sur 40 points de contrôle, remis à neuf, état esthétique Grade A+. Garantie 45 jours.',
     icon: 'sparkles-outline',
     color: '#1D4ED8',
   },

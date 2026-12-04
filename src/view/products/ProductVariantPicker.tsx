@@ -1,15 +1,19 @@
 import { Image } from 'expo-image';
-import { Pressable, ScrollView, StyleSheet, Text } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions } from 'react-native';
 
 import { resolveImage } from '@/data/products';
 import { colors } from '@/theme/colors';
 import type { ActualVariant } from '@/types/product';
-import { useCurrency } from '@/providers/currency-provider';
 
 type Props = { variants: ActualVariant[]; selectedId?: string; onSelect: (id: string) => void };
 
+const PAD = 16;
+const GAP = 10;
+
 export function ProductVariantPicker({ variants, selectedId, onSelect }: Props) {
-  const { formatCompact } = useCurrency();
+  const { width } = useWindowDimensions();
+  // Two tiles whole and half of the third: the row visibly continues past the edge.
+  const tileWidth = Math.floor((width - PAD - 2 * GAP) / 2.5);
   return (
     <ScrollView
       horizontal
@@ -24,16 +28,15 @@ export function ProductVariantPicker({ variants, selectedId, onSelect }: Props) 
           <Pressable
             key={key}
             onPress={() => onSelect(key)}
-            style={[styles.tile, !image && styles.textTile, selected && styles.tileActive]}
+            style={[styles.tile, { width: tileWidth }, !image && styles.textTile, selected && styles.tileActive]}
             accessibilityRole="radio"
             accessibilityLabel={v.title}
             accessibilityState={{ selected }}>
             {/* No photo for this variant: its name alone, no empty frame. */}
             {image ? <Image source={{ uri: image }} style={styles.thumb} contentFit="contain" /> : null}
-            <Text style={[styles.title, !image && styles.textTitle]} numberOfLines={2}>
+            <Text style={[styles.title, !image && styles.textTitle]}>
               {v.title}
             </Text>
-            {v.actualPrice != null ? <Text style={styles.price}>{formatCompact(v.actualPrice)}</Text> : null}
           </Pressable>
         );
       })}
@@ -42,10 +45,9 @@ export function ProductVariantPicker({ variants, selectedId, onSelect }: Props) 
 }
 
 const styles = StyleSheet.create({
-  list: { paddingHorizontal: 16, gap: 10, alignItems: 'flex-start' },
+  list: { paddingHorizontal: PAD, gap: GAP, alignItems: 'flex-start' },
   tile: {
-    width: 112,
-    padding: 8,
+    padding: 6,
     gap: 6,
     borderRadius: 10,
     borderWidth: 2,
@@ -54,8 +56,7 @@ const styles = StyleSheet.create({
   },
   tileActive: { borderColor: '#1D4ED8', backgroundColor: colors.surface },
   thumb: { width: '100%', height: 72, borderRadius: 6, backgroundColor: colors.surface },
-  textTile: { width: undefined, minWidth: 72, maxWidth: 160, paddingHorizontal: 12, justifyContent: 'center' },
-  title: { fontSize: 12, color: colors.text, minHeight: 32 },
+  textTile: { paddingHorizontal: 12, justifyContent: 'center' },
+  title: { fontSize: 11.5, color: colors.text },
   textTitle: { minHeight: 0, fontSize: 13, fontWeight: '600' },
-  price: { fontSize: 13, fontWeight: '700', color: '#1D4ED8' },
 });

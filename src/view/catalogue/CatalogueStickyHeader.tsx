@@ -1,11 +1,14 @@
 import { Ionicons } from '@expo/vector-icons';
+import { useIsFocused } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
 import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { colors } from '@/theme/colors';
 
-import { RelatedSearches } from './RelatedSearches';
+import { CatalogueChips } from './CatalogueChips';
+import type { Tag } from './constants';
 
 type Props = {
   /** Shown once the full header has scrolled out of view. */
@@ -13,7 +16,10 @@ type Props = {
   query: string;
   activeFilters: number;
   /** Related searches for the current results (from the search engine). */
+  tag: Tag;
+  onSelectTag: (tag: Tag) => void;
   keywords: string[];
+  selectedKeyword: string | null;
   onPressSearch: () => void;
   onPressFilters: () => void;
   onPressKeyword: (keyword: string) => void;
@@ -27,7 +33,10 @@ export function CatalogueStickyHeader({
   visible,
   query,
   activeFilters,
+  tag,
+  onSelectTag,
   keywords,
+  selectedKeyword,
   onPressSearch,
   onPressFilters,
   onPressKeyword,
@@ -50,67 +59,73 @@ export function CatalogueStickyHeader({
     outputRange: [-height - 8, 0],
   });
 
-  return (
-    // Clips the slide so the header never passes over the status bar; lets touches through to the list.
-    <View pointerEvents="box-none" style={[styles.clip, { top: insets.top }]}>
-      <Animated.View
-        onLayout={(e) => setHeight(e.nativeEvent.layout.height)}
-        pointerEvents={visible ? 'auto' : 'none'}
-        accessibilityElementsHidden={!visible}
-        importantForAccessibility={visible ? 'auto' : 'no-hide-descendants'}
-        style={[styles.bar, { transform: [{ translateY }] }]}>
-        <View style={styles.row}>
-          <Pressable
-            onPress={onPressSearch}
-            style={styles.search}
-            accessibilityRole="search"
-            accessibilityLabel={query ? `Recherche : ${query}` : 'Rechercher des produits'}>
-            <Ionicons name="search" size={17} color={colors.textMuted} />
-            <Text style={[styles.searchText, !query && styles.placeholder]} numberOfLines={1}>
-              {query || 'Rechercher des produits'}
-            </Text>
-          </Pressable>
-          <Pressable
-            onPress={onPressFilters}
-            style={styles.filter}
-            accessibilityRole="button"
-            accessibilityLabel={activeFilters > 0 ? `Filtres, ${activeFilters} actifs` : 'Filtres'}>
-            <Ionicons name="options" size={19} color={colors.surface} />
-            {activeFilters > 0 ? (
-              <View style={styles.badge}>
-                <Text style={styles.badgeText}>{activeFilters}</Text>
-              </View>
-            ) : null}
-          </Pressable>
-        </View>
+  const focused = useIsFocused();
 
-        <RelatedSearches keywords={keywords} onPress={onPressKeyword} />
-      </Animated.View>
-    </View>
+  return (
+    <>
+      {/* The device's own header (status bar / notch area) turns blue with the bar, with light icons on it. */}
+      <Animated.View pointerEvents="none" style={[styles.statusArea, { height: insets.top, opacity: progress }]} />
+      {visible && focused ? <StatusBar style="light" /> : null}
+      {/* Clips the slide so the header never passes over the status bar; lets touches through to the list. */}
+      <View pointerEvents="box-none" style={[styles.clip, { top: insets.top }]}>
+        <Animated.View
+          onLayout={(e) => setHeight(e.nativeEvent.layout.height)}
+          pointerEvents={visible ? 'auto' : 'none'}
+          accessibilityElementsHidden={!visible}
+          importantForAccessibility={visible ? 'auto' : 'no-hide-descendants'}
+          style={[styles.bar, { transform: [{ translateY }] }]}>
+          <View style={styles.row}>
+            <Pressable
+              onPress={onPressSearch}
+              style={styles.search}
+              accessibilityRole="search"
+              accessibilityLabel={query ? `Recherche : ${query}` : 'Rechercher des produits'}>
+              <Ionicons name="search" size={17} color={colors.textMuted} />
+              <Text style={[styles.searchText, !query && styles.placeholder]} numberOfLines={1}>
+                {query || 'Rechercher des produits'}
+              </Text>
+            </Pressable>
+            <Pressable
+              onPress={onPressFilters}
+              style={styles.filter}
+              accessibilityRole="button"
+              accessibilityLabel={activeFilters > 0 ? `Filtres, ${activeFilters} actifs` : 'Filtres'}>
+              <Ionicons name="options" size={19} color={colors.primary} />
+              {activeFilters > 0 ? (
+                <View style={styles.badge}>
+                  <Text style={styles.badgeText}>{activeFilters}</Text>
+                </View>
+              ) : null}
+            </Pressable>
+          </View>
+
+          <CatalogueChips
+            onPrimary
+            tag={tag}
+            onSelectTag={onSelectTag}
+            keywords={keywords}
+            selectedKeyword={selectedKeyword}
+            onPressKeyword={onPressKeyword}
+          />
+        </Animated.View>
+      </View>
+    </>
   );
 }
 
 const styles = StyleSheet.create({
-  // Room under the header for its shadow, inside the clipped area.
+  statusArea: { position: 'absolute', top: 0, left: 0, right: 0, backgroundColor: colors.primary },
   clip: {
     position: 'absolute',
     left: 0,
     right: 0,
     overflow: 'hidden',
-    paddingBottom: 12,
   },
   bar: {
     gap: 8,
     paddingTop: 8,
     paddingBottom: 10,
-    backgroundColor: colors.surface,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.border,
-    shadowColor: '#0F172A',
-    shadowOpacity: 0.08,
-    shadowRadius: 8,
-    shadowOffset: { width: 0, height: 3 },
-    elevation: 4,
+    backgroundColor: colors.primary,
   },
   row: {
     flexDirection: 'row',
@@ -126,9 +141,7 @@ const styles = StyleSheet.create({
     gap: 8,
     paddingHorizontal: 12,
     borderRadius: 10,
-    backgroundColor: colors.background,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.border,
+    backgroundColor: colors.surface,
   },
   searchText: { flex: 1, fontSize: 14, color: colors.text },
   placeholder: { color: colors.strike },
@@ -136,7 +149,7 @@ const styles = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: 10,
-    backgroundColor: colors.primary,
+    backgroundColor: colors.surface,
     alignItems: 'center',
     justifyContent: 'center',
   },

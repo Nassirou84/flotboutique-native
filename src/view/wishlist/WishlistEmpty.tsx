@@ -10,37 +10,37 @@ export function WishlistEmpty({ signedIn }: Props) {
   return (
     <View style={styles.wrap}>
       <View style={styles.icon}>
-        <Ionicons name="heart-outline" size={40} color={colors.primary} />
+        <Ionicons name="heart-outline" size={32} color={colors.textMuted} />
       </View>
-      <Text style={styles.title}>{signedIn ? 'Aucun favori pour le moment' : 'Connectez-vous pour vos favoris'}</Text>
+      <Text style={styles.title}>{signedIn ? 'Votre liste de souhaits est vide' : 'Connectez-vous pour votre liste de souhaits'}</Text>
       <Text style={styles.text}>
         {signedIn
-          ? 'Touchez le cœur d’un produit pour le retrouver ici et suivre son prix.'
+          ? 'Ajoutez des articles à votre liste de souhaits pour suivre vos produits préférés.'
           : 'Enregistrez vos produits préférés et retrouvez-les sur tous vos appareils.'}
       </Text>
       <Pressable
         onPress={() => router.navigate(signedIn ? '/catalogue' : '/connexion')}
         style={styles.cta}
         accessibilityRole="button">
-        <Text style={styles.ctaText}>{signedIn ? 'Parcourir le catalogue' : 'Se connecter'}</Text>
+        <Text style={styles.ctaText}>{signedIn ? 'Parcourir les produits' : 'Se connecter'}</Text>
       </Pressable>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  wrap: { alignItems: 'center', gap: 8, padding: 32, paddingTop: 72 },
+  wrap: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 4, padding: 32 },
   icon: {
-    width: 84,
-    height: 84,
-    borderRadius: 42,
-    backgroundColor: colors.primarySoft,
+    width: 64,
+    height: 64,
+    borderRadius: 32,
+    backgroundColor: colors.chipBg,
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: 8,
+    marginBottom: 12,
   },
-  title: { fontSize: 18, fontWeight: '700', color: colors.text, textAlign: 'center' },
-  text: { textAlign: 'center', color: colors.textMuted },
-  cta: { marginTop: 12, height: 44, paddingHorizontal: 20, borderRadius: 8, backgroundColor: colors.primary, justifyContent: 'center' },
-  ctaText: { color: '#fff', fontWeight: '700' },
+  title: { fontSize: 16, fontWeight: '700', color: colors.text, textAlign: 'center' },
+  text: { maxWidth: 260, marginBottom: 20, fontSize: 12, lineHeight: 17, textAlign: 'center', color: colors.textMuted },
+  cta: { height: 40, paddingHorizontal: 24, borderRadius: 8, backgroundColor: colors.primary, justifyContent: 'center' },
+  ctaText: { fontSize: 12, fontWeight: '600', color: '#fff' },
 });

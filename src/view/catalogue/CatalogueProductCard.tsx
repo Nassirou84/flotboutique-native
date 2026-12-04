@@ -3,49 +3,10 @@ import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { CONDITION_LABELS, type Condition, type ProductView } from '@/data/products';
+import { CONDITION_BADGE, COUNT, RATING, Stars, deliveryLabel, warrantyLabel } from '@/components/product-info';
+import { CONDITION_LABELS, type ProductView } from '@/data/products';
 import { useCurrency } from '@/providers/currency-provider';
 import { colors } from '@/theme/colors';
-
-const CONDITION_BADGE: Record<Condition, { bg: string; fg: string; icon: keyof typeof Ionicons.glyphMap }> = {
-  neuf: { bg: colors.greenSoft, fg: colors.green, icon: 'sparkles-outline' },
-  reconditionne: { bg: colors.primarySoft, fg: colors.primary, icon: 'refresh-outline' },
-  occasion: { bg: colors.orangeSoft, fg: colors.orange, icon: 'repeat-outline' },
-};
-
-// Flot Care cover length by condition (as on the storefront); used products have none.
-const FLOT_CARE: Partial<Record<Condition, string>> = {
-  neuf: "Garantie jusqu'à 6 mois par Flot Care",
-  reconditionne: "Garantie jusqu'à 45 jours par Flot Care",
-};
-
-const DAY_MS = 24 * 60 * 60 * 1000;
-const SHORT_DATE = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'short' });
-const RATING = new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
-const COUNT = new Intl.NumberFormat('fr-FR', { notation: 'compact', maximumFractionDigits: 1 });
-
-/** "Livraison du 13 déc. au 18 déc.": prime delivery in 10 to 15 days, the others in 14 to 20. */
-const deliveryLabel = (prime?: boolean) => {
-  const [min, max] = prime ? [10, 15] : [14, 20];
-  const now = Date.now();
-  return `Livraison du ${SHORT_DATE.format(new Date(now + min * DAY_MS))} au ${SHORT_DATE.format(new Date(now + max * DAY_MS))}`;
-};
-
-/** Five stars filled to `value` out of 5, with a half star for fractions. */
-function Stars({ value }: { value: number }) {
-  return (
-    <View style={styles.stars}>
-      {[1, 2, 3, 4, 5].map((n) => (
-        <Ionicons
-          key={n}
-          name={value >= n ? 'star' : value >= n - 0.5 ? 'star-half' : 'star-outline'}
-          size={13}
-          color={value >= n - 0.5 ? colors.star : colors.strike}
-        />
-      ))}
-    </View>
-  );
-}
 
 type Props = {
   product: ProductView;
@@ -58,7 +19,7 @@ export function CatalogueProductCard({ product, favorite, onToggleFavorite }: Pr
   const { format } = useCurrency();
   const condition = product.condition ? CONDITION_BADGE[product.condition] : undefined;
   const onDeal = product.dealPercent != null;
-  const warranty = product.extendedWarranty ? ((product.condition && FLOT_CARE[product.condition]) ?? 'Garantie Flot Care') : null;
+  const warranty = warrantyLabel(product);
 
   return (
     <Pressable
@@ -96,7 +57,7 @@ export function CatalogueProductCard({ product, favorite, onToggleFavorite }: Pr
             {product.sellerChoice ? (
               <View style={[styles.pill, { backgroundColor: colors.primarySoft }]}>
                 <Ionicons name="checkmark-circle" size={11} color={colors.primary} />
-                <Text style={[styles.pillText, { color: colors.primary }]}>Coup de cœur</Text>
+                <Text style={[styles.pillText, { color: colors.primary }]}>Boutique officielle</Text>
               </View>
             ) : null}
           </View>
@@ -191,7 +152,6 @@ const styles = StyleSheet.create({
   name: { fontSize: 14, fontWeight: '600', color: colors.text, lineHeight: 19 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   flex: { flex: 1 },
-  stars: { flexDirection: 'row', gap: 1 },
   ratingValue: { fontSize: 12, fontWeight: '700', color: colors.text },
   muted: { fontSize: 12, color: colors.textMuted },
   priceRow: { flexDirection: 'row', alignItems: 'baseline', flexWrap: 'wrap', columnGap: 8 },

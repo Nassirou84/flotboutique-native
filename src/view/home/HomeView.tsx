@@ -8,11 +8,9 @@ import { HomeHeader } from '@/components/HomeHeader';
 import { WhyFlot } from '@/components/WhyFlot';
 import { usePullToRefresh } from '@/hooks/use-pull-to-refresh';
 import { colors } from '@/theme/colors';
-import { CollectionCard } from '@/view/collections';
 
 import {
   DiscoverBrands,
-  DiscoverCategories,
   DiscoverProductRow,
   GiftIdeas,
   WaysToShop,
@@ -20,14 +18,13 @@ import {
   useDiscoverProducts,
   useOverviewFacets,
 } from './discover';
-import { HomeDeals } from './HomeDeals';
+import { HomeCollection } from './HomeCollection';
 import { HomeHero } from './HomeHero';
 import { HomeSearchBox } from './HomeSearchBox';
 import { HomeSection } from './HomeSection';
 import { goToFilters, goToSearch } from './navigation';
 
 const MAX_COLLECTIONS = 3;
-const MAX_DEALS = 3;
 
 // The same filter objects on every render, so the queries keep their keys.
 const ON_DEAL = { onDeal: true };
@@ -58,7 +55,7 @@ export function HomeView() {
     ]),
   );
 
-  const liveDeals = (deals.data ?? []).slice(0, MAX_DEALS);
+  const allDeals = deals.data ?? [];
   const allCollections = collections.data ?? [];
 
   return (
@@ -74,7 +71,16 @@ export function HomeView() {
           <HomeHeader />
         </View>
         <HomeSearchBox onOpenSearch={() => goToSearch()} onOpenFilters={() => goToFilters()} />
-        <HomeHero />
+        <HomeHero deals={allDeals} />
+
+        {onDeal.isLoading || onDeal.data?.length ? (
+          <HomeSection
+            title="En promotion maintenant"
+            subtitle="Tous les produits à prix réduit aujourd'hui."
+            action={{ label: 'Tout voir', icon: 'chevron-forward', onPress: () => router.push('/offres') }}>
+            <DiscoverProductRow products={onDeal.data} isLoading={onDeal.isLoading} />
+          </HomeSection>
+        ) : null}
 
         <HomeSection
           title="Découvrir"
@@ -82,30 +88,17 @@ export function HomeView() {
           <WaysToShop facets={facets} loading={loadingFacets} />
         </HomeSection>
 
-        <HomeSection title="Idées cadeaux" subtitle="Trouvez un cadeau selon votre budget, ou selon la personne.">
-          <GiftIdeas facets={facets} loading={loadingFacets} />
-        </HomeSection>
-
-        {liveDeals.length > 0 || onDeal.isLoading || onDeal.data?.length ? (
+        {newArrivals.isLoading || newArrivals.data?.length ? (
           <HomeSection
-            title="Bons plans"
-            subtitle="Des prix réduits, pour une durée limitée."
-            action={{ label: 'Tout voir', icon: 'chevron-forward', onPress: () => router.push('/offres') }}>
-            <HomeDeals deals={liveDeals} />
-            <DiscoverProductRow
-              heading="En promotion maintenant"
-              text="Tous les produits à prix réduit aujourd'hui."
-              products={onDeal.data}
-              isLoading={onDeal.isLoading}
-            />
+            title="Nouveautés"
+            subtitle="Les derniers produits arrivés en boutique."
+            action={{ label: 'Tout voir', icon: 'chevron-forward', onPress: () => openCatalogue({ flags: ['newArrivals'] }) }}>
+            <DiscoverProductRow products={newArrivals.data} isLoading={newArrivals.isLoading} />
           </HomeSection>
         ) : null}
 
-        <HomeSection
-          title="Catégories"
-          subtitle="Toutes les catégories, et ce qu'elles contiennent."
-          action={{ label: 'Tous les produits', icon: 'chevron-forward', onPress: () => openCatalogue() }}>
-          <DiscoverCategories facets={facets} loading={loadingFacets} />
+        <HomeSection title="Idées cadeaux" subtitle="Trouvez un cadeau selon votre budget, ou selon la personne.">
+          <GiftIdeas facets={facets} loading={loadingFacets} />
         </HomeSection>
 
         {allCollections.length > 0 ? (
@@ -117,20 +110,11 @@ export function HomeView() {
                 ? { label: 'Tout voir', icon: 'chevron-forward', onPress: () => router.push('/collections') }
                 : undefined
             }>
-            <View style={styles.stack}>
+            <View style={styles.collections}>
               {allCollections.slice(0, MAX_COLLECTIONS).map((collection) => (
-                <CollectionCard key={collection.id} collection={collection} wide />
+                <HomeCollection key={collection.id} collection={collection} />
               ))}
             </View>
-          </HomeSection>
-        ) : null}
-
-        {newArrivals.isLoading || newArrivals.data?.length ? (
-          <HomeSection
-            title="Nouveautés"
-            subtitle="Les derniers produits arrivés en boutique."
-            action={{ label: 'Tout voir', icon: 'chevron-forward', onPress: () => openCatalogue({ flags: ['newArrivals'] }) }}>
-            <DiscoverProductRow products={newArrivals.data} isLoading={newArrivals.isLoading} />
           </HomeSection>
         ) : null}
 
@@ -161,5 +145,5 @@ const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.background },
   content: { paddingTop: 8, paddingBottom: 28, gap: 26 },
   pad: { paddingHorizontal: 16 },
-  stack: { gap: 10 },
+  collections: { gap: 20 },
 });

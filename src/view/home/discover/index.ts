@@ -1,5 +1,4 @@
 export { DiscoverBrands } from './DiscoverBrands';
-export { DiscoverCategories } from './DiscoverCategories';
 export { DiscoverProductRow } from './DiscoverProductRow';
 export { GiftIdeas } from './GiftIdeas';
 export { WaysToShop } from './WaysToShop';

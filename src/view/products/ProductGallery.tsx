@@ -13,9 +13,13 @@ type Props = {
   onToggleFavorite: () => void;
 };
 
+// Height of the photo area relative to its width.
+const HEIGHT_RATIO = 0.65;
+
 export function ProductGallery({ photos, activePhoto, favorite, onToggleFavorite }: Props) {
   const { width } = useWindowDimensions();
   const size = width - 32;
+  const height = Math.round(size * HEIGHT_RATIO);
   const [index, setIndex] = useState(0);
   const listRef = useRef<FlatList<string>>(null);
 
@@ -44,7 +48,7 @@ export function ProductGallery({ photos, activePhoto, favorite, onToggleFavorite
         </Pressable>
       </View>
 
-      <View style={[styles.gallery, { height: size * 0.75 }]}>
+      <View style={[styles.gallery, { height }]}>
         {photos.length > 0 ? (
           <FlatList
             ref={listRef}
@@ -56,7 +60,7 @@ export function ProductGallery({ photos, activePhoto, favorite, onToggleFavorite
             onScroll={(e) => setIndex(Math.round(e.nativeEvent.contentOffset.x / size))}
             scrollEventThrottle={16}
             renderItem={({ item }) => (
-              <Image source={{ uri: item }} style={{ width: size, height: size * 0.75 }} contentFit="contain" />
+              <Image source={{ uri: item }} style={{ width: size, height }} contentFit="contain" />
             )}
           />
         ) : (

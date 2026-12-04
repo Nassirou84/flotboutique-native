@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ScrollView, Share, StyleSheet, View } from 'react-native';
 
 import type { RelatedItem } from '@/api/basket/basket';
@@ -25,6 +25,7 @@ import { ProductTopBar } from './ProductTopBar';
 import { ProductTrustCards } from './ProductTrustCards';
 import { ProductVariantPicker } from './ProductVariantPicker';
 import { RelatedItemsSheet } from './RelatedItemsSheet';
+import { recordViewedProduct } from './recently-viewed';
 
 /** The full product page for a loaded product: owns the selected variant and the basket/wishlist actions. */
 export function ProductDetailView({ product }: { product: Product }) {
@@ -39,6 +40,16 @@ export function ProductDetailView({ product }: { product: Product }) {
   const [size, setSize] = useState<string | undefined>();
   const [sizeError, setSizeError] = useState(false);
   const [related, setRelated] = useState<RelatedItem[]>([]);
+
+  // The customer opened this product: remember it (the last 5 are kept on the device).
+  const { id: productId, slug: productSlug } = product;
+  const viewName = view.name;
+  const viewBrand = view.brand;
+  const viewImage = view.image;
+  useEffect(() => {
+    if (!productSlug) return;
+    recordViewedProduct({ id: productId, slug: productSlug, name: viewName, brand: viewBrand, image: viewImage });
+  }, [productId, productSlug, viewName, viewBrand, viewImage]);
 
   const productPhotos = (product.photos ?? []).map((p) => resolveImage(p.url)).filter((u): u is string => !!u);
   const variantPhotos = variants.map((v) => resolveImage(v.image)).filter((u): u is string => !!u);
@@ -88,9 +99,20 @@ export function ProductDetailView({ product }: { product: Product }) {
     }
   };
   const buyNow = async () => {
-    const result = await addToCart();
-    if (!result) return;
-    router.navigate('/panier');
+    // Already in the basket: go to it without adding it again.
+    if (inBasket) {
+      router.navigate('/panier');
+      return;
+    }
+    if (adding) return;
+    setAdding(true);
+    try {
+      const result = await addToCart();
+      if (!result) return;
+      router.navigate('/panier');
+    } finally {
+      setAdding(false);
+    }
   };
 
   return (
@@ -121,8 +143,9 @@ export function ProductDetailView({ product }: { product: Product }) {
         ) : null}
         <ProductPriceCard price={price} oldPrice={oldPrice} available={!unavailable} deal={product.deal} extendedWarranty={product.extendedWarranty} />
         <ProductCarCompatibility compatibilities={product.carCompatibilities} />
-        {view.condition ? <ProductConditionCard condition={view.condition} /> : null}
-        <ProductTrustCards acceptReturn={product.acceptReturn} />
+        {/* The admin turns the condition chart on per product. */}
+        {product.showConditionChart === true && view.condition ? <ProductConditionCard condition={view.condition} /> : null}
+        <ProductTrustCards acceptReturn={product.acceptReturn} condition={view.condition} extendedWarranty={product.extendedWarranty} />
         <ProductInfoSections product={product} />
         <ProductReviews productUid={product.uid} average={reviewAverage} count={reviewCount} />
       </ScrollView>

@@ -1,4 +1,4 @@
-import { ActivityIndicator, FlatList, RefreshControl, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, FlatList, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useAuth } from '@/auth/auth-provider';
@@ -37,13 +37,21 @@ export function WishlistView() {
           ListEmptyComponent={<WishlistEmpty signedIn={authenticated} />}
         />
       )}
+
+      {wishlist.length > 0 ? (
+        <View style={styles.footer}>
+          <Text style={styles.footerText}>Ici, vous pouvez gérer vos produits préférés et suivre ce que vous aimez.</Text>
+        </View>
+      ) : null}
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.background },
-  list: { paddingHorizontal: 16, paddingBottom: 24, flexGrow: 1 },
+  list: { padding: 16, flexGrow: 1 },
   separator: { height: 12 },
   loading: { marginTop: 48 },
+  footer: { padding: 16, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border, backgroundColor: colors.surface },
+  footerText: { fontSize: 12, fontWeight: '500', textAlign: 'center', color: colors.textMuted },
 });

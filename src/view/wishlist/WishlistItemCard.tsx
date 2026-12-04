@@ -5,18 +5,21 @@ import { useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { useGetProduct } from '@/api/product/products';
-import { CONDITION_FROM_API, CONDITION_LABELS, coverPhotoUrl, resolveImage } from '@/data/products';
+import { DealCountdown } from '@/components/DealCountdown';
+import { coverPhotoUrl, resolveImage } from '@/data/products';
 import { useBasket } from '@/providers/basket-provider';
-import { requiresSize } from '@/utils/size';
+import { useCurrency } from '@/providers/currency-provider';
 import { colors } from '@/theme/colors';
 import type { WishlistItem } from '@/types/wishlist';
-import { useCurrency } from '@/providers/currency-provider';
-import { formatPrice } from '@/utils/format';
+import { displayedPrice } from '@/utils/deal';
+import { notifyError } from '@/utils/notify';
+import { requiresSize } from '@/utils/size';
 
 type Props = { item: WishlistItem; onRemove: (item: WishlistItem) => Promise<void> };
 
+/** A saved product, like the storefront's wishlist drawer: photo, name, price, and a cart button. */
 export function WishlistItemCard({ item, onRemove }: Props) {
-  const { currency, format } = useCurrency();
+  const { format } = useCurrency();
   const { addToBasket, items: basketItems } = useBasket();
   const [busy, setBusy] = useState(false);
   const { product } = item;
@@ -24,14 +27,18 @@ export function WishlistItemCard({ item, onRemove }: Props) {
   const { data: fullProduct } = useGetProduct(product.slug);
   const image = resolveImage(coverPhotoUrl(fullProduct?.photos));
 
-  const price = product.actualPrice ?? item.priceAtAdd ?? 0;
-  const oldPrice = product.previousPrice && product.previousPrice > price ? product.previousPrice : undefined;
-  // Price drop since the product was saved.
-  const drop = item.priceAtAdd && price > 0 && price < item.priceAtAdd ? item.priceAtAdd - price : 0;
-  const condition = product.productCondition ? CONDITION_FROM_API[product.productCondition] : undefined;
+  // The price now (the deal price while a deal is live); struck through: the normal or previous price, else the
+  // price when it was saved if it has dropped since. Only a live deal is highlighted.
+  // The wishlist payload may lack the live deal, so prices come from the full product when it has loaded.
+  const priced = fullProduct ?? product;
+  const deal = priced.deal ?? product.deal;
+  const shown = displayedPrice({ ...product, ...priced, deal });
+  const wasPrice = shown.wasPrice > 0 ? shown.wasPrice : item.priceAtAdd > shown.price ? item.priceAtAdd : 0;
+  const saved = wasPrice > 0 ? wasPrice - shown.price : 0;
+  const onDeal = shown.dealPercent !== null && saved > 0;
+
   const unavailable = product.isAvailable === false;
-  // Variants are chosen on the product page, so those products can't be added straight from here.
-  // Options and sizes are picked on the product page.
+  // Options and sizes are picked on the product page, so those products can't be moved straight from here.
   const needsVariant = Object.keys(item.variant ?? {}).length > 0 || requiresSize(product);
   const inBasket = basketItems.some((i) => i.product.id === product.id);
 
@@ -50,6 +57,15 @@ export function WishlistItemCard({ item, onRemove }: Props) {
 
   // Moves the product: it leaves the wishlist only once it is in the basket, so a failed add loses nothing.
   const moveToBasket = async () => {
+    if (needsVariant) {
+      notifyError('Choisissez une option ou une taille sur la page du produit.', 'Option requise');
+      openProduct();
+      return;
+    }
+    if (inBasket) {
+      router.navigate('/panier');
+      return;
+    }
     setBusy(true);
     try {
       if ((await addToBasket(product.id)).added) await onRemove(item);
@@ -58,16 +74,29 @@ export function WishlistItemCard({ item, onRemove }: Props) {
     }
   };
 
-  const action = needsVariant
-    ? { label: 'Choisir une option', onPress: openProduct }
-    : inBasket
-      ? { label: 'Voir le panier', onPress: () => router.navigate('/panier') }
-      : { label: 'Déplacer vers le panier', onPress: moveToBasket };
-
   return (
-    <View style={styles.card}>
-      <View style={styles.main}>
-        <Pressable onPress={openProduct} disabled={!product.slug} accessibilityRole="button" accessibilityLabel={product.title}>
+    <Pressable
+      onPress={openProduct}
+      disabled={!product.slug}
+      style={[styles.card, onDeal && styles.cardDeal]}
+      accessibilityRole="button"
+      accessibilityLabel={product.title}>
+      {onDeal && deal ? (
+        <View style={styles.dealBanner}>
+          <Ionicons name="flash" size={14} color={colors.surface} />
+          <Text style={styles.dealBannerText} numberOfLines={1}>
+            {deal.campaign.title ? `${deal.campaign.title} · ` : 'Offre '}-{shown.dealPercent}%
+          </Text>
+          <DealCountdown endsAt={deal.endsAt} style={styles.dealCountdown} />
+        </View>
+      ) : null}
+      <View style={styles.row}>
+        <View style={styles.imageWrap}>
+          {onDeal ? (
+            <View style={styles.dealBadge} accessibilityLabel={`Offre -${shown.dealPercent} %`}>
+              <Text style={styles.dealBadgeText}>-{shown.dealPercent}%</Text>
+            </View>
+          ) : null}
           {image ? (
             <Image source={{ uri: image }} style={styles.image} contentFit="contain" />
           ) : (
@@ -75,129 +104,106 @@ export function WishlistItemCard({ item, onRemove }: Props) {
               <Ionicons name="cube-outline" size={28} color={colors.strike} />
             </View>
           )}
-        </Pressable>
+        </View>
 
         <View style={styles.body}>
-          <View style={styles.top}>
-            <Pressable onPress={openProduct} disabled={!product.slug} style={styles.titleWrap}>
-              <Text style={styles.title} numberOfLines={2}>
-                {product.title}
-              </Text>
-            </Pressable>
-            <Pressable
-              onPress={remove}
-              disabled={busy}
-              hitSlop={8}
-              accessibilityRole="button"
-              accessibilityLabel="Retirer des favoris">
-              <Ionicons name="heart" size={20} color={colors.danger} />
-            </Pressable>
-          </View>
-
-          {condition || product.brand ? (
-            <View style={styles.tags}>
-              {condition ? (
-                <View style={styles.condition}>
-                  <Ionicons name="checkmark-circle" size={12} color={colors.primary} />
-                  <Text style={styles.conditionText}>{CONDITION_LABELS[condition]}</Text>
-                </View>
-              ) : null}
-              {product.brand ? <Text style={styles.brand}>{product.brand}</Text> : null}
-            </View>
-          ) : null}
-
-          <View style={styles.priceBlock}>
-            {oldPrice ? <Text style={styles.oldPrice}>{format(oldPrice)}</Text> : null}
-            <Text style={styles.price}>
-              {formatPrice(price)} <Text style={styles.currency}>{currency}</Text>
+          <View>
+            <Text style={styles.title} numberOfLines={1}>
+              {product.title}
             </Text>
+            {product.brand ? <Text style={styles.brand}>{product.brand}</Text> : null}
+            {unavailable ? <Text style={styles.unavailable}>Actuellement indisponible</Text> : null}
+          </View>
+
+          <View style={styles.actions}>
+            <View>
+              <Text style={[styles.price, onDeal && styles.priceDeal]}>{format(shown.price)}</Text>
+              {saved > 0 ? <Text style={styles.oldPrice}>{format(wasPrice)}</Text> : null}
+            </View>
+            <Pressable
+              onPress={moveToBasket}
+              disabled={busy || unavailable}
+              style={({ pressed }) => [styles.cart, unavailable && styles.cartOff, pressed && { opacity: 0.85 }]}
+              accessibilityRole="button"
+              accessibilityLabel={inBasket ? 'Voir le panier' : 'Ajouter au panier'}>
+              {busy ? <ActivityIndicator size="small" color="#fff" /> : <Ionicons name="cart-outline" size={16} color="#fff" />}
+            </Pressable>
           </View>
         </View>
-      </View>
 
-      {drop > 0 ? (
-        <View style={styles.drop}>
-          <Ionicons name="trending-down" size={14} color={colors.green} />
-          <Text style={styles.dropText}>Prix en baisse de {format(drop)} depuis votre ajout</Text>
-        </View>
-      ) : null}
-
-      {unavailable ? (
-        <View style={styles.unavailable}>
-          <Ionicons name="alert-circle-outline" size={14} color={colors.orange} />
-          <Text style={styles.unavailableText}>Actuellement indisponible</Text>
-        </View>
-      ) : (
         <Pressable
-          onPress={action.onPress}
+          onPress={remove}
           disabled={busy}
-          style={({ pressed }) => [styles.cta, inBasket && !needsVariant && styles.ctaSecondary, pressed && { opacity: 0.85 }]}
-          accessibilityRole="button">
-          {busy ? (
-            <ActivityIndicator size="small" color={inBasket && !needsVariant ? colors.primary : '#fff'} />
-          ) : (
-            <Text style={[styles.ctaText, inBasket && !needsVariant && styles.ctaTextSecondary]}>{action.label}</Text>
-          )}
+          hitSlop={8}
+          style={styles.remove}
+          accessibilityRole="button"
+          accessibilityLabel="Retirer de la liste de souhaits">
+          <Ionicons name="trash-outline" size={18} color={colors.textMuted} />
         </Pressable>
-      )}
-    </View>
+      </View>
+    </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
   card: {
-    gap: 10,
-    padding: 16,
     borderRadius: 12,
+    overflow: 'hidden',
     backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  cardDeal: { borderColor: colors.danger },
+  row: { flexDirection: 'row', gap: 16, padding: 16 },
+  dealBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 16,
+    paddingVertical: 7,
+    backgroundColor: colors.danger,
+  },
+  dealBannerText: { flexShrink: 1, fontSize: 12.5, fontWeight: '800', color: colors.surface },
+  dealCountdown: { marginLeft: 'auto', fontSize: 11, fontWeight: '600', color: colors.dangerSoft },
+  imageWrap: {
+    width: 80,
+    height: 96,
+    borderRadius: 8,
+    overflow: 'hidden',
+    backgroundColor: colors.imageBg,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: colors.border,
   },
-  main: { flexDirection: 'row', gap: 16 },
-  image: { width: 96, height: 96, borderRadius: 8, backgroundColor: colors.imageBg },
+  image: { width: '100%', height: '100%' },
   placeholder: { alignItems: 'center', justifyContent: 'center' },
-  body: { flex: 1, gap: 6 },
-  top: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
-  titleWrap: { flex: 1 },
-  title: { fontSize: 15, fontWeight: '600', lineHeight: 20, color: colors.text },
-  tags: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6 },
-  condition: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 2,
-    paddingHorizontal: 8,
-    paddingVertical: 2,
+  dealBadge: {
+    position: 'absolute',
+    top: 4,
+    left: 4,
+    zIndex: 1,
+    height: 20,
+    paddingHorizontal: 6,
     borderRadius: 999,
-    backgroundColor: colors.primarySoft,
+    justifyContent: 'center',
+    backgroundColor: colors.danger,
   },
-  conditionText: { fontSize: 11, fontWeight: '500', color: colors.primary },
-  brand: { fontSize: 11, color: colors.textMuted },
-  priceBlock: { marginTop: 'auto' },
+  dealBadgeText: { fontSize: 10, fontWeight: '800', color: colors.surface },
+  body: { flex: 1, justifyContent: 'space-between', paddingRight: 24 },
+  title: { fontSize: 14, fontWeight: '700', color: colors.text },
+  brand: { fontSize: 10, fontWeight: '500', color: colors.textMuted },
+  unavailable: { marginTop: 2, fontSize: 11, fontWeight: '600', color: colors.orange },
+  actions: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginTop: 8 },
+  price: { fontSize: 14, fontWeight: '700', color: colors.primary },
+  priceDeal: { color: colors.danger },
   oldPrice: { fontSize: 11, color: colors.strike, textDecorationLine: 'line-through' },
-  price: { fontSize: 18, fontWeight: '700', color: colors.primary },
-  currency: { fontSize: 12 },
-  drop: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    paddingHorizontal: 8,
-    paddingVertical: 6,
+  cart: {
+    height: 32,
+    paddingHorizontal: 12,
     borderRadius: 8,
-    backgroundColor: colors.greenSoft,
-  },
-  dropText: { flex: 1, fontSize: 11, fontWeight: '500', color: colors.green },
-  unavailable: {
-    flexDirection: 'row',
+    backgroundColor: colors.primary,
     alignItems: 'center',
-    gap: 6,
-    paddingHorizontal: 8,
-    paddingVertical: 10,
-    borderRadius: 8,
-    backgroundColor: colors.orangeSoft,
+    justifyContent: 'center',
   },
-  unavailableText: { fontSize: 12, fontWeight: '500', color: colors.orange },
-  cta: { height: 44, borderRadius: 8, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' },
-  ctaSecondary: { backgroundColor: colors.primarySoft },
-  ctaText: { color: '#fff', fontSize: 14, fontWeight: '700' },
-  ctaTextSecondary: { color: colors.primary },
+  cartOff: { backgroundColor: colors.strike },
+  remove: { position: 'absolute', top: 12, right: 12, padding: 4 },
 });

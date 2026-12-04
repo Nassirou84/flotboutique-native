@@ -1,5 +1,7 @@
+import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
-import { StyleSheet, View } from 'react-native';
+import { useState } from 'react';
+import { ScrollView, StyleSheet, View } from 'react-native';
 
 import type { SearchFilter } from '@/api/product/products';
 import { colors } from '@/theme/colors';
@@ -82,16 +84,27 @@ const WAYS: Way[] = [
 
 type Props = { facets: SearchFilter[]; loading: boolean };
 
-/** The ways to shop the catalogue, two per row, each with how many products it holds. */
+// Narrow enough that the next tile peeks in from the right edge, telling the row scrolls.
+const TILE_WIDTH = 164;
+const HINT_HIDE_AFTER = 24;
+
+/** The ways to shop the catalogue as a row that slides sideways, each with how many products it holds. */
 export function WaysToShop({ facets, loading }: Props) {
-  const rows = [WAYS.slice(0, 2), WAYS.slice(2, 4), WAYS.slice(4, 6)];
+  const [scrolled, setScrolled] = useState(false);
   return (
-    <View style={styles.grid}>
-      {rows.map((row, i) => (
-        <View key={i} style={styles.row}>
-          {row.map((way) => (
+    <View>
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        style={styles.bleed}
+        contentContainerStyle={styles.list}
+        scrollEventThrottle={32}
+        onScroll={(e) => {
+          if (!scrolled && e.nativeEvent.contentOffset.x > HINT_HIDE_AFTER) setScrolled(true);
+        }}>
+        {WAYS.map((way) => (
+          <View key={way.key} style={styles.cell}>
             <DiscoverTile
-              key={way.key}
               icon={way.icon}
               tone={way.tone}
               title={way.title}
@@ -100,14 +113,39 @@ export function WaysToShop({ facets, loading }: Props) {
               loadingCount={loading}
               onPress={way.open}
             />
-          ))}
+          </View>
+        ))}
+      </ScrollView>
+      {scrolled ? null : (
+        <View style={styles.hint} pointerEvents="none">
+          <Ionicons name="chevron-forward" size={16} color={colors.primary} />
         </View>
-      ))}
+      )}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  grid: { gap: 10 },
-  row: { flexDirection: 'row', gap: 10 },
+  bleed: { marginHorizontal: -16 },
+  list: { gap: 10, paddingHorizontal: 16 },
+  cell: { width: TILE_WIDTH },
+  hint: {
+    position: 'absolute',
+    right: -8,
+    top: '50%',
+    marginTop: -16,
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.surface,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.border,
+    shadowColor: '#0F172A',
+    shadowOpacity: 0.15,
+    shadowRadius: 6,
+    shadowOffset: { width: 0, height: 2 },
+    elevation: 3,
+  },
 });

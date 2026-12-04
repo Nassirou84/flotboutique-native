@@ -33,7 +33,7 @@ export function useCatalogue() {
   // Search, tag, category, price and sort are all done by the API, so they apply to the whole catalogue
   // (and to the total shown), not just to the pages loaded so far.
   const debouncedQuery = useDebouncedValue(query.trim());
-  const { data, isLoading, isError, error, refetch, fetchNextPage, hasNextPage, isFetchingNextPage } = useGetProducts({
+  const { data, isLoading, isPlaceholderData, isError, error, refetch, fetchNextPage, hasNextPage, isFetchingNextPage } = useGetProducts({
     ...catalogueApiFilters({ query: debouncedQuery, tag, filters, sort }),
     // List rows are tall: bigger pages so the next one is rarely needed while the user is still reading.
     itemsPerPage: PAGE_SIZE,
@@ -43,11 +43,21 @@ export function useCatalogue() {
   // Related searches the search engine suggests for these results.
   const keywords = data?.pages[0]?.keywords ?? [];
 
-  const products = useMemo(() => (data?.pages ?? []).flatMap((page) => page.products.map(toProductView)), [data]);
+  // While a changed search, tag, filter or sort loads, `data` still holds the previous results: show the skeleton
+  // instead of them.
+  const loading = isLoading || isPlaceholderData;
+  const products = useMemo(
+    () => (loading ? [] : (data?.pages ?? []).flatMap((page) => page.products.map(toProductView))),
+    [data, loading],
+  );
 
   const { refreshing, refresh } = usePullToRefresh(refetch);
 
+  // Changes whenever what the list shows changes (arrival from another screen, search, tag, filters, sort).
+  const resultsKey = JSON.stringify([paramsKey, query.trim(), tag, filters, sort]);
+
   return {
+    resultsKey,
     query,
     setQuery,
     tag,
@@ -58,7 +68,7 @@ export function useCatalogue() {
     products,
     resultCount: totalItems,
     keywords,
-    isLoading,
+    isLoading: loading,
     isError,
     error,
     refetch,

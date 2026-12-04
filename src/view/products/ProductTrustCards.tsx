@@ -1,7 +1,10 @@
 import { Ionicons } from '@expo/vector-icons';
 import type { ComponentProps, ReactNode } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Linking, StyleSheet, Text, View } from 'react-native';
 
+import { FLOT_CARE } from '@/components/product-info';
+import { WEB_URL } from '@/config';
+import type { Condition } from '@/data/products';
 import { colors } from '@/theme/colors';
 import { formatDeliveryWindow } from '@/utils/format';
 
@@ -14,12 +17,6 @@ const TRUST: { icon: IconName; bg: string; title: string; text: ReactNode }[] = 
     title: 'Livraison estimée',
     text: '',
   },
-  {
-    icon: 'cash-outline',
-    bg: '#475569',
-    title: 'Paiement 100% Sécurisé',
-    text: 'Payez à la réception après contrôle, ou en ligne via Orange Money, Wave, Djamo, Visa et Mastercard.',
-  },
 ];
 
 const RETURN: (typeof TRUST)[number] = {
@@ -29,7 +26,11 @@ const RETURN: (typeof TRUST)[number] = {
   text: 'Cet article peut être retourné sous 10 jours s’il ne vous convient pas.',
 };
 
-export function ProductTrustCards({ acceptReturn }: { acceptReturn?: boolean }) {
+const learnMore = () => Linking.openURL(`${WEB_URL}/warranty`).catch(() => {});
+
+type Props = { acceptReturn?: boolean; condition?: Condition; extendedWarranty?: boolean | null };
+
+export function ProductTrustCards({ acceptReturn, condition, extendedWarranty }: Props) {
   // Computed per render so the window always starts from today.
   const { start, end } = formatDeliveryWindow(14, 18);
   const delivery = {
@@ -40,7 +41,21 @@ export function ProductTrustCards({ acceptReturn }: { acceptReturn?: boolean }) 
       </>
     ),
   };
-  const items = acceptReturn ? [delivery, RETURN, ...TRUST.slice(1)] : [delivery, ...TRUST.slice(1)];
+  const warranty: (typeof TRUST)[number] = {
+    icon: 'shield-checkmark-outline',
+    bg: colors.green,
+    title: 'Garantie Flot Care',
+    text: (
+      <>
+        {(condition && FLOT_CARE[condition]) ?? 'Votre achat est protégé par Flot Care.'}{' '}
+        <Text onPress={learnMore} style={styles.link} accessibilityRole="link">
+          En savoir plus
+        </Text>
+      </>
+    ),
+  };
+  // The Flot Care card is shown only for products the admin covered with the extended warranty.
+  const items = [delivery, ...(acceptReturn ? [RETURN] : []), ...(extendedWarranty === true ? [warranty] : [])];
 
   return (
     <View style={styles.wrap}>
@@ -74,4 +89,5 @@ const styles = StyleSheet.create({
   title: { fontSize: 18, fontWeight: '600', color: colors.text },
   text: { fontSize: 14, color: colors.textMuted, marginTop: 2, lineHeight: 20 },
   date: { fontWeight: '700', color: colors.text },
+  link: { fontWeight: '700', color: colors.primary, textDecorationLine: 'underline' },
 });

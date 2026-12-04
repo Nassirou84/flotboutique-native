@@ -1,15 +1,27 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { colors } from '@/theme/colors';
 import { useCurrency } from '@/providers/currency-provider';
+import { colors } from '@/theme/colors';
 
-type Props = { total: number; onCheckout: () => void };
+type Props = { itemCount: number; total: number; onCheckout: () => void };
 
-export function BasketSummary({ total, onCheckout }: Props) {
+/** The bar under the basket: what the order comes to, and the way to pay for it. */
+export function BasketSummary({ itemCount, total, onCheckout }: Props) {
   const { format } = useCurrency();
   return (
     <View style={styles.bar}>
+      <View style={styles.row}>
+        <Text style={styles.label}>
+          Sous-total ({itemCount} article{itemCount > 1 ? 's' : ''})
+        </Text>
+        <Text style={styles.value}>{format(total)}</Text>
+      </View>
+      <View style={styles.row}>
+        <Text style={styles.label}>Livraison</Text>
+        <Text style={styles.muted}>Calculée à la commande</Text>
+      </View>
+
       <Pressable
         onPress={onCheckout}
         style={({ pressed }) => [styles.cta, pressed && { opacity: 0.85 }]}
@@ -41,8 +53,13 @@ const styles = StyleSheet.create({
     borderTopWidth: StyleSheet.hairlineWidth,
     borderTopColor: colors.border,
   },
+  row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
+  label: { flex: 1, fontSize: 13.5, color: colors.textMuted },
+  value: { fontSize: 14, fontWeight: '600', color: colors.text },
+  muted: { fontSize: 12.5, color: colors.textMuted },
   cta: {
     height: 52,
+    marginTop: 4,
     paddingHorizontal: 16,
     borderRadius: 12,
     backgroundColor: colors.primary,
