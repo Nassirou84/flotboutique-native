@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { BrandLogo } from '@/components/BrandLogo';
 import { colors } from '@/theme/colors';
 
 type Props = {
@@ -27,7 +28,7 @@ export function AuthScreen({ title, subtitle, variant = 'centered', children }: 
           <Ionicons name="arrow-back" size={24} color={colors.text} />
         </Pressable>
         <View style={styles.brand}>
-          <Ionicons name="bag-handle" size={16} color="#1D4ED8" />
+          <BrandLogo size={22} />
           <Text style={styles.brandText}>FLOT</Text>
         </View>
         <View style={styles.avatar}>
@@ -44,10 +45,7 @@ export function AuthScreen({ title, subtitle, variant = 'centered', children }: 
             {plain ? null : (
               <>
                 <View style={styles.logoOuter}>
-                  <View style={styles.logoInner}>
-                    <Ionicons name="flash" size={26} color="#fff" />
-                  </View>
-                  <View style={styles.logoDot} />
+                  <BrandLogo size={60} />
                 </View>
                 <View style={styles.badge}>
                   <View style={styles.badgeDot} />
@@ -91,25 +89,6 @@ const styles = StyleSheet.create({
     backgroundColor: '#DCE6FF',
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  logoInner: {
-    width: 56,
-    height: 56,
-    borderRadius: 14,
-    backgroundColor: '#1D4ED8',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  logoDot: {
-    position: 'absolute',
-    right: -6,
-    bottom: -6,
-    width: 22,
-    height: 22,
-    borderRadius: 11,
-    backgroundColor: '#fff',
-    borderWidth: 3,
-    borderColor: colors.background,
   },
   badge: {
     flexDirection: 'row',

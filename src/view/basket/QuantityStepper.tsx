@@ -9,21 +9,24 @@ type Props = {
   min?: number;
   max?: number;
   disabled?: boolean;
+  /** When given, the minus button becomes a remove (trash) button at the minimum quantity. */
+  onRemove?: () => void;
 };
 
-export function QuantityStepper({ value, onChange, min = 1, max = 99, disabled }: Props) {
-  const canDecrease = !disabled && value > min;
+export function QuantityStepper({ value, onChange, min = 1, max = 99, disabled, onRemove }: Props) {
+  const removes = !!onRemove && value <= min;
+  const canDecrease = !disabled && (value > min || removes);
   const canIncrease = !disabled && value < max;
 
   return (
     <View style={styles.row}>
       <Pressable
-        onPress={() => onChange(value - 1)}
+        onPress={() => (removes ? onRemove?.() : onChange(value - 1))}
         disabled={!canDecrease}
-        style={[styles.btn, !canDecrease && styles.btnOff]}
+        style={[styles.btn, removes && styles.btnRemove, !canDecrease && styles.btnOff]}
         accessibilityRole="button"
-        accessibilityLabel="Diminuer la quantité">
-        <Ionicons name="remove" size={18} color={colors.text} />
+        accessibilityLabel={removes ? 'Retirer du panier' : 'Diminuer la quantité'}>
+        <Ionicons name={removes ? 'trash-outline' : 'remove'} size={removes ? 16 : 18} color={removes ? colors.danger : colors.text} />
       </Pressable>
       <Text style={styles.value} accessibilityLabel={`Quantité ${value}`}>
         {value}
@@ -50,6 +53,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  btnRemove: { backgroundColor: colors.dangerSoft },
   btnOff: { opacity: 0.4 },
   value: { minWidth: 32, textAlign: 'center', fontSize: 15, fontWeight: '700', color: colors.text },
 });

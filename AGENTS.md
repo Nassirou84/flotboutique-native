@@ -46,10 +46,10 @@ This app is one of several separate repos (each with its own git history) that m
 
 | Project | Path | Role |
 |---|---|---|
-| **API** (`buyFromUs`) | `~/Desktop/buyFromUs` | Symfony + API Platform backend: catalog, orders, auth. Its own `AGENTS.md` is the reference. |
-| **Storefront** (`buyFrom`) | `~/Desktop/buyFrom` | Customer web app (Next.js): products, checkout, order tracking, receipts. |
-| **Admin** (`FAdmin`) | `~/Desktop/FAdmin` | Admin dashboard (Next.js): catalog, pricing/markup, categories. |
-| **Scrapper** | `~/Desktop/scrapper` | Microservice that scrapes retailer product pages. Reached by the API through RabbitMQ only; the app never calls it. |
+| **API** (`buyFromUs`) | `~/flot/api` | Symfony + API Platform backend: catalog, orders, auth. Its own `AGENTS.md` is the reference. |
+| **Storefront** (`buyFrom`) | `~/flot/storeFront` | Customer web app (Next.js): products, checkout, order tracking, receipts. |
+| **Admin** (`FAdmin`) | `~/flot/manager` | Admin dashboard (Next.js): catalog, pricing/markup, categories. |
+| **Scrapper** | `~/flot/scrapper` | Microservice that scrapes retailer product pages. Reached by the API through RabbitMQ only; the app never calls it. |
 
 ### Backend contract
 

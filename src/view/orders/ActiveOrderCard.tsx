@@ -7,6 +7,7 @@ import { formatLongDate } from '@/utils/format';
 import { useCurrency } from '@/providers/currency-provider';
 
 import { completedSteps, DELIVERY_STEPS, STATUS_LABELS } from './constants';
+import { DeliveryInProgressCard } from './DeliveryInProgressCard';
 import { OrderProductSummary } from './OrderProductSummary';
 
 export function ActiveOrderCard({ order }: { order: Order }) {
@@ -36,6 +37,8 @@ export function ActiveOrderCard({ order }: { order: Order }) {
           <Text style={styles.price}>{format(order.orderPrice)}</Text>
         </OrderProductSummary>
       </View>
+
+      <DeliveryInProgressCard order={order} />
 
       <View style={styles.logistics}>
         {eta ? (

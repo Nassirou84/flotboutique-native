@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { colors } from '@/theme/colors';
 import { useCurrency } from '@/providers/currency-provider';
+import { StreetAddressField } from '@/components/address/StreetAddressField';
 import { AuthField } from '@/view/auth';
 
 import { CheckoutCard } from './CheckoutCard';
@@ -10,9 +11,9 @@ import { SHIPPING_OPTIONS } from './constants';
 import { SelectableRow } from './SelectableRow';
 import type { CheckoutState } from './use-checkout';
 
-type Props = Pick<CheckoutState, 'user' | 'address' | 'errors' | 'updateAddress'>;
+type Props = Pick<CheckoutState, 'user' | 'address' | 'errors' | 'updateAddress' | 'patchAddress'>;
 
-export function CheckoutInfoStep({ user, address, errors, updateAddress }: Props) {
+export function CheckoutInfoStep({ user, address, errors, updateAddress, patchAddress }: Props) {
   const { format } = useCurrency();
   const savedAddresses = user?.addresses ?? [];
 
@@ -72,12 +73,17 @@ export function CheckoutInfoStep({ user, address, errors, updateAddress }: Props
               return (
                 <Pressable
                   key={`${saved.street}-${index}`}
-                  onPress={() => {
-                    updateAddress('street', saved.street);
-                    updateAddress('suite', saved.suite ?? '');
-                    updateAddress('city', saved.city);
-                    updateAddress('state', saved.state);
-                  }}
+                  onPress={() =>
+                    // The saved position, or none: never keep one captured for another address.
+                    patchAddress({
+                      street: saved.street,
+                      suite: saved.suite ?? '',
+                      city: saved.city,
+                      state: saved.state,
+                      lat: saved.lat,
+                      lng: saved.lng,
+                    })
+                  }
                   style={[styles.savedCard, selected && styles.savedCardOn]}
                   accessibilityRole="button"
                   accessibilityState={{ selected }}>
@@ -93,19 +99,7 @@ export function CheckoutInfoStep({ user, address, errors, updateAddress }: Props
             })}
           </View>
         ) : null}
-        <AuthField
-          variant="plain"
-          label="Adresse"
-          value={address.street}
-          onChangeText={(v) => updateAddress('street', v)}
-          placeholder="ex: Rue des Jardins, Cocody"
-          autoCapitalize="sentences"
-          autoComplete="street-address"
-          textContentType="streetAddressLine1"
-          returnKeyType="next"
-          error={errors.street}
-          left={<Ionicons name="home-outline" size={18} color={colors.textMuted} />}
-        />
+        <StreetAddressField variant="plain" values={address} onChange={patchAddress} error={errors.street} />
         <AuthField
           variant="plain"
           label="Complément (facultatif)"
@@ -120,10 +114,10 @@ export function CheckoutInfoStep({ user, address, errors, updateAddress }: Props
           <View style={styles.half}>
             <AuthField
               variant="plain"
-              label="Ville"
+              label="Commune"
               value={address.city}
               onChangeText={(v) => updateAddress('city', v)}
-              placeholder="ex: Abidjan"
+              placeholder="ex: Cocody"
               autoCapitalize="words"
               textContentType="addressCity"
               returnKeyType="next"
@@ -133,10 +127,10 @@ export function CheckoutInfoStep({ user, address, errors, updateAddress }: Props
           <View style={styles.half}>
             <AuthField
               variant="plain"
-              label="Commune"
+              label="Ville"
               value={address.state}
               onChangeText={(v) => updateAddress('state', v)}
-              placeholder="ex: Cocody"
+              placeholder="ex: Abidjan"
               autoCapitalize="words"
               textContentType="addressState"
               returnKeyType="done"

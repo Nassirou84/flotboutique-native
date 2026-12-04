@@ -1,13 +1,13 @@
-/** Fields of `PaymentMethod` in the API's `card:list` group. The card number and CVV are never returned. */
+/** A card saved by Paystack (GET /payment-methods). The card number and CVV never reach the app. */
 export interface PaymentMethod {
-  id: number;
-  method: 'card' | 'mobile_payment';
-  expiry?: string | null;
-  cardHolderName?: string | null;
-  lastFourDigits?: string | null;
-  /** Detected by the API from the card number: `visa`, `mastercard`, `amex`... */
-  cardBrand?: string | null;
-  mobileProvider?: string | null;
-  isDefault?: boolean | null;
-  isActive?: boolean;
+  id: string;
+  method: 'card';
+  /** `visa`, `mastercard`, `amex`... */
+  cardBrand: string | null;
+  /** Null on a device that is not trusted yet: the API sends only the brand. */
+  lastFourDigits: string | null;
+  /** "MM/YY", or null on an untrusted device. */
+  expiry: string | null;
+  isDefault: boolean;
+  createdAt: string | null;
 }

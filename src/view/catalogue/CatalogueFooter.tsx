@@ -1,18 +1,21 @@
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { ReturnPolicyBanner } from '@/components/ReturnPolicyBanner';
-import { colors } from '@/theme/colors';
+
+import { CatalogueListSkeleton } from './CatalogueProductSkeleton';
 
 export function CatalogueFooter({ loadingMore }: { loadingMore: boolean }) {
   return (
-    <View style={styles.footer}>
-      {loadingMore ? <ActivityIndicator color={colors.primary} style={styles.more} /> : null}
-      <ReturnPolicyBanner />
+    <View>
+      {/* The next page's rows, as placeholders, right where they will appear. */}
+      {loadingMore ? <CatalogueListSkeleton count={2} /> : null}
+      <View style={styles.footer}>
+        <ReturnPolicyBanner />
+      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  more: { marginBottom: 16 },
   footer: { paddingHorizontal: 16, paddingTop: 16 },
 });

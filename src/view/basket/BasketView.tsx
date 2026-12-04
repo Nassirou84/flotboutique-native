@@ -4,6 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { usePullToRefresh } from '@/hooks/use-pull-to-refresh';
 import { useBasket } from '@/providers/basket-provider';
+import { basketUnitPrice } from '@/utils/basket-price';
 import { colors } from '@/theme/colors';
 import type { BasketItem } from '@/types/basket';
 
@@ -13,10 +14,10 @@ import { BasketItemCard } from './BasketItemCard';
 import { BasketRecap } from './BasketRecap';
 import { BasketSummary } from './BasketSummary';
 
-const unitPrice = (item: BasketItem) => item.priceAtAdd ?? item.product.actualPrice ?? 0;
+const unitPrice = (item: BasketItem) => basketUnitPrice(item);
 
 export function BasketView() {
-  const { items, isHydrated, updateQuantity, removeFromBasket, clearBasket, refresh } = useBasket();
+  const { items, isHydrated, updateQuantity, updateSize, removeFromBasket, clearBasket, refresh } = useBasket();
   const { refreshing, refresh: onRefresh } = usePullToRefresh(refresh);
 
   const itemCount = items.reduce((n, i) => n + i.quantity, 0);
@@ -51,6 +52,7 @@ export function BasketView() {
               item={item}
               onChangeQuantity={(i, quantity) => updateQuantity(i.id, quantity)}
               onRemove={(i) => removeFromBasket(i.id)}
+              onChangeSize={(i, size) => updateSize(i.id, size)}
             />
           )}
           ListEmptyComponent={<BasketEmpty />}

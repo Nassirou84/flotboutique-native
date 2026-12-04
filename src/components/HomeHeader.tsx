@@ -4,6 +4,8 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { useAuth } from '@/auth/auth-provider';
 import { colors } from '@/theme/colors';
+
+import { BrandLogo } from './BrandLogo';
 import { useNotifications } from '@/view/notifications';
 
 export function HomeHeader({ title = 'Accueil' }: { title?: string }) {
@@ -13,9 +15,7 @@ export function HomeHeader({ title = 'Accueil' }: { title?: string }) {
   return (
     <View style={styles.row}>
       <View style={styles.left}>
-        <View style={styles.logo}>
-          <Text style={styles.logoText}>F</Text>
-        </View>
+        <BrandLogo size={36} />
         <View>
           <Text style={styles.title}>{title}</Text>
           <Text style={styles.subtitle}>Abidjan, CI</Text>
@@ -49,15 +49,6 @@ export function HomeHeader({ title = 'Accueil' }: { title?: string }) {
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   left: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  logo: {
-    width: 32,
-    height: 32,
-    borderRadius: 8,
-    backgroundColor: colors.primary,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  logoText: { color: '#fff', fontWeight: '800', fontSize: 17 },
   title: { fontSize: 15, fontWeight: '700', color: colors.text },
   subtitle: { fontSize: 12.5, color: colors.textMuted },
   right: { flexDirection: 'row', alignItems: 'center', gap: 16 },

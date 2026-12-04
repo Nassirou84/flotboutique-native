@@ -1,35 +1,32 @@
 import { Ionicons } from '@expo/vector-icons';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { colors } from '@/theme/colors';
 
 type Props = {
+  /** The current search, shown in the field. */
   value: string;
   onChangeText: (text: string) => void;
+  /** Tapping the field opens the full-screen search. */
+  onPress: () => void;
   activeFilters?: number;
   onPressFilters?: () => void;
 };
 
-export function SearchBar({ value, onChangeText, activeFilters = 0, onPressFilters }: Props) {
+export function SearchBar({ value, onChangeText, onPress, activeFilters = 0, onPressFilters }: Props) {
   return (
     <View style={styles.row}>
-      <View style={styles.input}>
+      <Pressable onPress={onPress} style={styles.input} accessibilityRole="search" accessibilityLabel={value ? `Recherche : ${value}` : 'Rechercher des produits'}>
         <Ionicons name="search" size={20} color={colors.textMuted} />
-        <TextInput
-          value={value}
-          onChangeText={onChangeText}
-          placeholder="iPhone, Samsung, MacBook, AirPods"
-          placeholderTextColor="#94A3B8"
-          style={styles.text}
-          returnKeyType="search"
-          numberOfLines={1}
-        />
+        <Text style={[styles.text, !value && styles.placeholder]} numberOfLines={1}>
+          {value || 'iPhone, Samsung, MacBook, AirPods'}
+        </Text>
         {value.length > 0 && (
           <Pressable onPress={() => onChangeText('')} hitSlop={8} accessibilityLabel="Effacer la recherche">
             <Ionicons name="close-circle-outline" size={20} color={colors.textMuted} />
           </Pressable>
         )}
-      </View>
+      </Pressable>
       <Pressable
         onPress={onPressFilters}
         style={styles.filterBtn}
@@ -60,7 +57,8 @@ const styles = StyleSheet.create({
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: colors.border,
   },
-  text: { flex: 1, fontSize: 15, color: colors.text, padding: 0 },
+  text: { flex: 1, fontSize: 15, color: colors.text },
+  placeholder: { color: '#94A3B8' },
   filterBtn: {
     width: 48,
     height: 48,

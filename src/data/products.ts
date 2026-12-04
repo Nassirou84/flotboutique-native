@@ -3,6 +3,7 @@ import type { ComponentProps } from 'react';
 
 import { API_ORIGIN } from '@/config';
 import type { Photo, Product } from '@/types/product';
+import { displayedPrice } from '@/utils/deal';
 
 export type Condition = 'neuf' | 'reconditionne' | 'occasion';
 
@@ -37,6 +38,19 @@ export type ProductView = {
   condition?: Condition;
   price?: number;
   oldPrice?: number;
+  /** The live deal's percentage, when the product is on a deal. */
+  dealPercent?: number;
+  /** Store reviews: average out of 5 and count. */
+  rating?: number;
+  reviewCount?: number;
+  /** How much the struck-through price saves, when there is one. */
+  saved?: number;
+  /** Marked by the team as a "Coup de cœur". */
+  sellerChoice?: boolean;
+  /** Prime delivery: 10 to 15 days instead of 14 to 20. */
+  primeDelivery?: boolean;
+  /** Flot Care extended warranty. */
+  extendedWarranty?: boolean;
   image?: string;
   icon: ComponentProps<typeof Ionicons>['name'];
 };
@@ -50,6 +64,9 @@ export const resolveImage = (url?: string) => {
 export const coverPhotoUrl = (photos?: Photo[]) => (photos?.find((p) => p.isCover) ?? photos?.[0])?.url;
 
 export function toProductView(p: Product): ProductView {
+  // The deal price while a deal is live, the normal (or previous) price struck through.
+  const shown = displayedPrice(p);
+  const reviewCount = p.totalRates ?? 0;
   return {
     id: p.id,
     iri: p['@id'],
@@ -57,8 +74,15 @@ export function toProductView(p: Product): ProductView {
     name: p.title ?? '',
     brand: p.brand,
     condition: p.productCondition ? CONDITION_FROM_API[p.productCondition] : undefined,
-    price: p.actualPrice,
-    oldPrice: p.previousPrice && p.previousPrice > (p.actualPrice ?? 0) ? p.previousPrice : undefined,
+    price: shown.price || p.actualPrice,
+    oldPrice: shown.wasPrice > 0 ? shown.wasPrice : undefined,
+    dealPercent: shown.dealPercent ?? undefined,
+    rating: reviewCount > 0 ? (p.productRate ?? 0) / reviewCount : undefined,
+    reviewCount: reviewCount || undefined,
+    saved: shown.wasPrice > shown.price ? shown.wasPrice - shown.price : undefined,
+    sellerChoice: p.sellerChoice === true,
+    primeDelivery: p.primeDelivery === true,
+    extendedWarranty: p.extendedWarranty === true,
     image: resolveImage(coverPhotoUrl(p.photos)),
     icon: 'cube-outline',
   };

@@ -8,7 +8,7 @@ import { formatPrice } from '@/utils/format';
 
 type Props = { itemCount: number; total: number };
 
-const availableMethods = PAYMENT_METHODS.filter((m) => m.available);
+const availableMethods = PAYMENT_METHODS;
 
 export function BasketRecap({ itemCount, total }: Props) {
   const { currency, format } = useCurrency();

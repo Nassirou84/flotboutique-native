@@ -6,21 +6,30 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useAuth } from '@/auth/auth-provider';
 import { getFingerprint, type FingerprintComponents } from '@/auth/device';
+import { getDeviceKeyId } from '@/auth/device-key';
 import { colors } from '@/theme/colors';
 import type { TrustedDevice } from '@/types/user';
 import { getErrorMessage } from '@/utils/errors';
 import { notifyError, notifySuccess } from '@/utils/notify';
 
+import { RecoveryPinCard } from './RecoveryPinCard';
 import { TrustedDeviceCard } from './TrustedDeviceCard';
 
 export function TrustedDevicesView() {
-  const { user, loading, removeTrustedDevice } = useAuth();
+  const { user, loading, removeTrustedDevice, refreshUser } = useAuth();
   const [fingerprint, setFingerprint] = useState<FingerprintComponents | null>(null);
+  const [currentKeyId, setCurrentKeyId] = useState<string | null>(null);
   const [removingId, setRemovingId] = useState<string | null>(null);
 
   useEffect(() => {
     getFingerprint().then(setFingerprint);
-  }, []);
+    getDeviceKeyId().then(setCurrentKeyId);
+    // Statuses change from other devices (approvals, waiting periods): show the latest.
+    refreshUser().catch(() => {});
+  }, [refreshUser]);
+
+  const isCurrent = (device: TrustedDevice) =>
+    device.keyId ? device.keyId === currentKeyId : !!fingerprint && fingerprint.userAgent === device.userAgent;
 
   if (!loading && !user) return <Redirect href="/compte" />;
 
@@ -28,18 +37,20 @@ export function TrustedDevicesView() {
 
   const remove = (device: TrustedDevice) =>
     Alert.alert(
-      "Supprimer l'appareil",
-      `Cette action est irréversible. Cela supprimera définitivement ${device.userAgent} de nos serveurs.`,
+      device.keyId ? "Bloquer l'appareil" : "Supprimer l'appareil",
+      device.keyId
+        ? `${device.name ?? device.userAgent} sera déconnecté immédiatement et ne pourra plus utiliser votre compte ni payer.`
+        : `Cette action est irréversible. Cela supprimera définitivement ${device.userAgent} de nos serveurs.`,
       [
         { text: 'Annuler', style: 'cancel' },
         {
-          text: 'Supprimer',
+          text: device.keyId ? 'Bloquer' : 'Supprimer',
           style: 'destructive',
           onPress: async () => {
             setRemovingId(device.id);
             try {
               await removeTrustedDevice(device.id);
-              notifySuccess('Appareil de confiance supprimé avec succès');
+              notifySuccess(device.keyId ? 'Appareil bloqué' : 'Appareil de confiance supprimé avec succès');
             } catch (error) {
               notifyError(getErrorMessage(error, "Échec de la suppression de l'appareil de confiance"));
             } finally {
@@ -66,15 +77,17 @@ export function TrustedDevicesView() {
 
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <Text style={styles.description}>
-          Ces appareils ont déjà validé un code de double authentification : ils n’en demandent plus à la connexion.
-          Supprimez un appareil que vous ne reconnaissez pas ou que vous n’utilisez plus.
+          Seuls vos appareils de confiance peuvent payer et approuver un nouvel appareil. Bloquez un appareil que vous ne
+          reconnaissez pas : il sera déconnecté immédiatement.
         </Text>
+
+        <RecoveryPinCard isSet={!!user?.recoveryPinSet} onChanged={() => refreshUser().catch(() => {})} />
 
         {devices.map((device) => (
           <TrustedDeviceCard
             key={device.id}
             device={device}
-            current={!!fingerprint && fingerprint.userAgent === device.userAgent}
+            current={isCurrent(device)}
             busy={removingId === device.id}
             onRemove={() => remove(device)}
           />

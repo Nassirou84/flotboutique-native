@@ -1,5 +1,6 @@
 import { create, type AxiosRequestConfig } from 'axios';
 
+import { signRequest } from '@/auth/device-key';
 import { API_URL } from '@/config';
 
 // The guest basket session still lives in a cookie, so requests must send/receive cookies (React
@@ -16,6 +17,43 @@ axiosInstance.interceptors.request.use((config) => {
   if (config.url?.startsWith(MOBILE_AUTH_PREFIX)) {
     config.headers.delete('Authorization');
     config.headers.set('X-Client', 'mobile');
+  }
+  return config;
+});
+
+/** Path of a URL, without scheme, host, query or fragment ("https://h/api/x?y=1" -> "/api/x"). */
+function urlPath(url: string): string {
+  const withoutOrigin = url.replace(/^[a-z][a-z0-9+.-]*:\/\/[^/?#]*/i, '');
+  const path = withoutOrigin.split(/[?#]/)[0];
+  return path.startsWith('/') ? path : `/${path}`;
+}
+
+// Device binding: the API binds access/refresh tokens to this device's key and refuses any request of a
+// signed-in user that this device did not sign (see src/auth/device-key.ts). The body is serialized here,
+// before signing, so the bytes sent are exactly the bytes signed.
+axiosInstance.interceptors.request.use(async (config) => {
+  const { data } = config;
+  let body = '';
+  if (data instanceof FormData) {
+    // multipart: PHP never exposes the raw body, so uploads are signed over an empty body.
+    body = '';
+  } else if (data instanceof URLSearchParams) {
+    body = data.toString();
+    config.data = body;
+    config.headers.set('Content-Type', 'application/x-www-form-urlencoded', false);
+  } else if (typeof data === 'string') {
+    body = data;
+  } else if (data !== undefined && data !== null) {
+    body = JSON.stringify(data);
+    config.data = body;
+    config.headers.set('Content-Type', 'application/json', false);
+  }
+
+  try {
+    const headers = await signRequest(config.method ?? 'get', urlPath(axiosInstance.getUri(config)), body);
+    if (headers) Object.entries(headers).forEach(([name, value]) => config.headers.set(name, value));
+  } catch {
+    // Unsigned: the API decides (with device binding enforced, it refuses a signed-in request).
   }
   return config;
 });

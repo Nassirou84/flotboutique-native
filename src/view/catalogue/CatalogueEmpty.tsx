@@ -1,13 +1,15 @@
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { colors } from '@/theme/colors';
 import { getErrorMessage } from '@/utils/errors';
+
+import { CatalogueListSkeleton } from './CatalogueProductSkeleton';
 
 type Props = { isLoading: boolean; isError: boolean; error: unknown; onRetry: () => void };
 
 /** What the list shows when it has no products: loading, a failed request or no match. */
 export function CatalogueEmpty({ isLoading, isError, error, onRetry }: Props) {
-  if (isLoading) return <ActivityIndicator style={styles.empty} color={colors.primary} />;
+  if (isLoading) return <CatalogueListSkeleton count={5} />;
 
   if (isError) {
     return (

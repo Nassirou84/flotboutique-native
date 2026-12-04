@@ -1,13 +1,21 @@
 import { Ionicons } from '@expo/vector-icons';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { colors } from '@/theme/colors';
 import { useCurrency } from '@/providers/currency-provider';
 
-type Props = { price?: number; disabled?: boolean; onAddToCart: () => void; onBuyNow: () => void };
+type Props = {
+  price?: number;
+  disabled?: boolean;
+  /** This product (with the chosen option and size) is already in the basket. */
+  inBasket?: boolean;
+  adding?: boolean;
+  onAddToCart: () => void;
+  onBuyNow: () => void;
+};
 
-export function ProductBottomBar({ price, disabled, onAddToCart, onBuyNow }: Props) {
+export function ProductBottomBar({ price, disabled, inBasket, adding, onAddToCart, onBuyNow }: Props) {
   const { formatCompact } = useCurrency();
   const insets = useSafeAreaInsets();
 
@@ -15,10 +23,20 @@ export function ProductBottomBar({ price, disabled, onAddToCart, onBuyNow }: Pro
     <View style={[styles.bar, { paddingBottom: Math.max(insets.bottom, 12) }]}>
       <Pressable
         onPress={onAddToCart}
-        style={styles.cart}
+        disabled={adding || (disabled && !inBasket)}
+        style={({ pressed }) => [styles.cart, inBasket && styles.cartAdded, pressed && { opacity: 0.8 }]}
         accessibilityRole="button"
-        accessibilityLabel="Ajouter au panier">
-        <Ionicons name="cart-outline" size={24} color={colors.text} />
+        accessibilityLabel={inBasket ? 'Ajouté au panier, voir le panier' : 'Ajouter au panier'}>
+        {adding ? (
+          <ActivityIndicator color={colors.primary} />
+        ) : (
+          <>
+            <Ionicons name={inBasket ? 'checkmark-circle' : 'cart-outline'} size={22} color={inBasket ? colors.green : colors.text} />
+            <Text style={[styles.cartText, inBasket && { color: colors.green }]} numberOfLines={1}>
+              {inBasket ? 'Ajouté' : 'Ajouter'}
+            </Text>
+          </>
+        )}
       </Pressable>
       <Pressable
         onPress={onBuyNow}
@@ -28,10 +46,6 @@ export function ProductBottomBar({ price, disabled, onAddToCart, onBuyNow }: Pro
         <Text style={styles.buyText} numberOfLines={1}>
           Acheter maintenant{price != null ? ` • ${formatCompact(price)}` : ''}
         </Text>
-        <View style={styles.pay}>
-          <Ionicons name="wallet-outline" size={14} color="#fff" />
-          <Text style={styles.payText}>Wave / OM</Text>
-        </View>
       </Pressable>
     </View>
   );
@@ -47,7 +61,18 @@ const styles = StyleSheet.create({
     borderTopWidth: StyleSheet.hairlineWidth,
     borderTopColor: colors.border,
   },
-  cart: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
+  cart: {
+    width: 68,
+    height: 48,
+    borderRadius: 6,
+    borderWidth: 1,
+    borderColor: colors.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 1,
+  },
+  cartAdded: { borderColor: colors.green, backgroundColor: colors.greenSoft },
+  cartText: { fontSize: 10.5, fontWeight: '700', color: colors.text },
   buy: {
     flex: 1,
     height: 48,
@@ -55,20 +80,9 @@ const styles = StyleSheet.create({
     backgroundColor: '#1D4ED8',
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingLeft: 16,
-    paddingRight: 8,
+    justifyContent: 'center',
+    paddingHorizontal: 16,
     gap: 8,
   },
-  buyText: { flex: 1, color: '#fff', fontSize: 15, fontWeight: '700' },
-  pay: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    paddingHorizontal: 8,
-    height: 32,
-    borderRadius: 6,
-    backgroundColor: 'rgba(255,255,255,0.2)',
-  },
-  payText: { color: '#fff', fontSize: 11, fontWeight: '700' },
+  buyText: { color: '#fff', fontSize: 15, fontWeight: '700', textAlign: 'center' },
 });

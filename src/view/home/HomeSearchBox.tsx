@@ -1,39 +1,27 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useState } from 'react';
-import { Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, Text } from 'react-native';
 
 import { colors } from '@/theme/colors';
 
 type Props = {
-  /** Called on submit. */
-  onSearch: (query?: string) => void;
-  /** Called when the filter button is pressed, with what has been typed so far. */
-  onOpenFilters: (query?: string) => void;
+  /** Opens the full-screen search. */
+  onOpenSearch: () => void;
+  /** Called when the filter button is pressed. */
+  onOpenFilters: () => void;
 };
 
-/** Search field: submitting searches the catalogue, the filter button opens the filters page. */
-export function HomeSearchBox({ onSearch, onOpenFilters }: Props) {
-  const [query, setQuery] = useState('');
-  const submit = () => onSearch(query.trim() || undefined);
-  const openFilters = () => onOpenFilters(query.trim() || undefined);
-
+/** Looks like a search field: tapping it opens the search screen; the filter button opens the filters page. */
+export function HomeSearchBox({ onOpenSearch, onOpenFilters }: Props) {
   return (
-    <View style={styles.box}>
+    <Pressable onPress={onOpenSearch} style={styles.box} accessibilityRole="search" accessibilityLabel="Rechercher des produits">
       <Ionicons name="search" size={20} color={colors.textMuted} />
-      <TextInput
-        value={query}
-        onChangeText={setQuery}
-        onSubmitEditing={submit}
-        placeholder="Rechercher un smartphone, Mac, écouteurs"
-        placeholderTextColor="#94A3B8"
-        style={styles.input}
-        returnKeyType="search"
-        numberOfLines={1}
-      />
-      <Pressable onPress={openFilters} style={styles.filterBtn} accessibilityRole="button" accessibilityLabel="Filtres">
+      <Text style={styles.placeholder} numberOfLines={1}>
+        Rechercher un smartphone, Mac, écouteurs
+      </Text>
+      <Pressable onPress={onOpenFilters} style={styles.filterBtn} accessibilityRole="button" accessibilityLabel="Filtres">
         <Ionicons name="options-outline" size={20} color="#1D4ED8" />
       </Pressable>
-    </View>
+    </Pressable>
   );
 }
 
@@ -51,7 +39,7 @@ const styles = StyleSheet.create({
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: colors.border,
   },
-  input: { flex: 1, fontSize: 14.5, color: colors.text, padding: 0 },
+  placeholder: { flex: 1, fontSize: 14.5, color: '#94A3B8' },
   filterBtn: {
     width: 34,
     height: 34,

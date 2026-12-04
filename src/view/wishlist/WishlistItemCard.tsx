@@ -7,6 +7,7 @@ import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-nati
 import { useGetProduct } from '@/api/product/products';
 import { CONDITION_FROM_API, CONDITION_LABELS, coverPhotoUrl, resolveImage } from '@/data/products';
 import { useBasket } from '@/providers/basket-provider';
+import { requiresSize } from '@/utils/size';
 import { colors } from '@/theme/colors';
 import type { WishlistItem } from '@/types/wishlist';
 import { useCurrency } from '@/providers/currency-provider';
@@ -30,7 +31,8 @@ export function WishlistItemCard({ item, onRemove }: Props) {
   const condition = product.productCondition ? CONDITION_FROM_API[product.productCondition] : undefined;
   const unavailable = product.isAvailable === false;
   // Variants are chosen on the product page, so those products can't be added straight from here.
-  const needsVariant = Object.keys(item.variant ?? {}).length > 0;
+  // Options and sizes are picked on the product page.
+  const needsVariant = Object.keys(item.variant ?? {}).length > 0 || requiresSize(product);
   const inBasket = basketItems.some((i) => i.product.id === product.id);
 
   const openProduct = () => {
@@ -50,7 +52,7 @@ export function WishlistItemCard({ item, onRemove }: Props) {
   const moveToBasket = async () => {
     setBusy(true);
     try {
-      if (await addToBasket(product.id, 1)) await onRemove(item);
+      if ((await addToBasket(product.id)).added) await onRemove(item);
     } finally {
       setBusy(false);
     }

@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import type { OrderConfirmation } from '@/api/order/place-order';
+import type { OrderConfirmation } from '@/api/payment/paystack';
 import { colors } from '@/theme/colors';
 import { useCurrency } from '@/providers/currency-provider';
 import { AuthButton } from '@/view/auth';

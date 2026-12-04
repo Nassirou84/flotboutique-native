@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { StreetAddressField } from '@/components/address/StreetAddressField';
 import { colors } from '@/theme/colors';
 import type { Address } from '@/types/user';
 import { AuthButton } from '@/view/auth/AuthButton';
@@ -78,18 +79,12 @@ export function AddressFormView() {
           <View style={styles.form}>
             <Text style={styles.subtitle}>Entrez le lieu de livraison pour vos commandes.</Text>
 
-            <AuthField
+            <StreetAddressField
               variant="plain"
               label="Rue"
-              value={form.street}
-              onChangeText={(v) => set('street', v)}
-              placeholder="ex: Rue des Jardins, Cocody"
-              autoCapitalize="words"
-              autoComplete="street-address"
-              textContentType="streetAddressLine1"
-              returnKeyType="next"
+              values={form}
+              onChange={(patch) => setForm((f) => ({ ...f, ...patch }))}
               error={errors.street}
-              left={<Ionicons name="location-outline" size={18} color={colors.textMuted} />}
             />
             <AuthField
               variant="plain"

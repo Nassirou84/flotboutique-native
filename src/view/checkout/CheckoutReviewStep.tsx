@@ -1,5 +1,7 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { cardLabel } from '@/api/payment-method/payment-methods';
+import { basketUnitPrice, variantLabel } from '@/utils/basket-price';
 import { colors } from '@/theme/colors';
 import { useCurrency } from '@/providers/currency-provider';
 
@@ -14,6 +16,8 @@ type Props = Pick<
   | 'items'
   | 'address'
   | 'paymentMethod'
+  | 'savedCards'
+  | 'savedCardId'
   | 'promo'
   | 'promoError'
   | 'checkingPromo'
@@ -35,6 +39,8 @@ export function CheckoutReviewStep({
   items,
   address,
   paymentMethod,
+  savedCards,
+  savedCardId,
   promo,
   promoError,
   checkingPromo,
@@ -45,6 +51,7 @@ export function CheckoutReviewStep({
 }: Props) {
   const { format } = useCurrency();
   const shipping = SHIPPING_OPTIONS.find((o) => o.id === address.shippingOption);
+  const savedCard = savedCardId ? savedCards.find((c) => c.id === savedCardId) : undefined;
 
   return (
     <View style={styles.stack}>
@@ -67,8 +74,19 @@ export function CheckoutReviewStep({
       </CheckoutCard>
 
       <CheckoutCard title="Paiement" right={<EditLink onPress={() => setStep(2)} />}>
-        <Text style={styles.strong}>{paymentMethodTitle(paymentMethod)}</Text>
-        {paymentMethod === 'cod' ? <Text style={styles.muted}>Prévoyez le montant exact en espèces.</Text> : null}
+        {totals.credit > 0 && totals.toPay === 0 ? (
+          <Text style={styles.strong}>Avoir (rien à payer)</Text>
+        ) : savedCard ? (
+          <>
+            <Text style={styles.strong}>{cardLabel(savedCard)}</Text>
+            <Text style={styles.muted}>Débitée dès la confirmation.</Text>
+          </>
+        ) : (
+          <>
+            <Text style={styles.strong}>{paymentMethodTitle(paymentMethod)}</Text>
+            <Text style={styles.muted}>Vous serez redirigé vers la page sécurisée de Paystack.</Text>
+          </>
+        )}
       </CheckoutCard>
 
       <CheckoutCard title={`Articles (${items.length})`}>
@@ -80,10 +98,12 @@ export function CheckoutReviewStep({
                 <Text style={styles.itemTitle} numberOfLines={2}>
                   {item.product.title}
                 </Text>
-                {item.variant ? <Text style={styles.muted}>{item.variant}</Text> : null}
+                {item.variant || item.size ? (
+                  <Text style={styles.muted}>{[variantLabel(item.variant), item.size ? `Taille ${item.size}` : null].filter(Boolean).join(' · ')}</Text>
+                ) : null}
               </View>
               <Text style={styles.itemPrice}>
-                {format((item.product.actualPrice ?? item.priceAtAdd ?? 0) * item.quantity)}
+                {format(basketUnitPrice(item) * item.quantity)}
               </Text>
             </View>
           ))}

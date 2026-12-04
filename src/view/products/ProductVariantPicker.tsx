@@ -1,6 +1,5 @@
-import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text } from 'react-native';
 
 import { resolveImage } from '@/data/products';
 import { colors } from '@/theme/colors';
@@ -18,24 +17,20 @@ export function ProductVariantPicker({ variants, selectedId, onSelect }: Props) 
       contentContainerStyle={styles.list}
       accessibilityRole="radiogroup">
       {variants.map((v) => {
-        const selected = v.id === selectedId;
+        const key = v.id ?? v.title;
+        const selected = key === selectedId;
         const image = resolveImage(v.image);
         return (
           <Pressable
-            key={v.id}
-            onPress={() => onSelect(v.id)}
-            style={[styles.tile, selected && styles.tileActive]}
+            key={key}
+            onPress={() => onSelect(key)}
+            style={[styles.tile, !image && styles.textTile, selected && styles.tileActive]}
             accessibilityRole="radio"
             accessibilityLabel={v.title}
             accessibilityState={{ selected }}>
-            {image ? (
-              <Image source={{ uri: image }} style={styles.thumb} contentFit="contain" />
-            ) : (
-              <View style={[styles.thumb, styles.placeholder]}>
-                <Ionicons name="cube-outline" size={24} color="#94A3B8" />
-              </View>
-            )}
-            <Text style={styles.title} numberOfLines={2}>
+            {/* No photo for this variant: its name alone, no empty frame. */}
+            {image ? <Image source={{ uri: image }} style={styles.thumb} contentFit="contain" /> : null}
+            <Text style={[styles.title, !image && styles.textTitle]} numberOfLines={2}>
               {v.title}
             </Text>
             {v.actualPrice != null ? <Text style={styles.price}>{formatCompact(v.actualPrice)}</Text> : null}
@@ -47,7 +42,7 @@ export function ProductVariantPicker({ variants, selectedId, onSelect }: Props) 
 }
 
 const styles = StyleSheet.create({
-  list: { paddingHorizontal: 16, gap: 10 },
+  list: { paddingHorizontal: 16, gap: 10, alignItems: 'flex-start' },
   tile: {
     width: 112,
     padding: 8,
@@ -59,7 +54,8 @@ const styles = StyleSheet.create({
   },
   tileActive: { borderColor: '#1D4ED8', backgroundColor: colors.surface },
   thumb: { width: '100%', height: 72, borderRadius: 6, backgroundColor: colors.surface },
-  placeholder: { alignItems: 'center', justifyContent: 'center' },
+  textTile: { width: undefined, minWidth: 72, maxWidth: 160, paddingHorizontal: 12, justifyContent: 'center' },
   title: { fontSize: 12, color: colors.text, minHeight: 32 },
+  textTitle: { minHeight: 0, fontSize: 13, fontWeight: '600' },
   price: { fontSize: 13, fontWeight: '700', color: '#1D4ED8' },
 });

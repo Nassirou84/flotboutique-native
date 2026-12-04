@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import type { OrderReceipt } from '@/api/order/orders';
 import { colors } from '@/theme/colors';
+import { variantLabel } from '@/utils/basket-price';
 import type { Order } from '@/types/order';
 import { useCurrency } from '@/providers/currency-provider';
 
@@ -19,8 +20,9 @@ export function OrderItemsCard({ order, receiptItems }: Props) {
     <DetailCard title={`Articles (${count})`}>
       {order.products.map((item, index) => {
         const { product } = item;
-        // Only the receipt carries the chosen variant; its SKU is `PR-<product id>`.
-        const variant = receiptItems?.find((r) => r.sku === `PR-${product.id}`)?.variant;
+        // The item carries its variant and size; older orders only have the variant on the receipt (SKU `PR-<id>`).
+        const variant = variantLabel(item.variant) ?? receiptItems?.find((r) => r.sku === `PR-${product.id}`)?.variant;
+        const size = item.size ? `Taille ${item.size}` : null;
         const open = () => {
           if (product.slug) router.push({ pathname: '/product/[slug]', params: { slug: product.slug } });
         };
@@ -38,9 +40,9 @@ export function OrderItemsCard({ order, receiptItems }: Props) {
               <Text style={styles.name} numberOfLines={2}>
                 {product.title}
               </Text>
-              {variant || product.brand ? (
+              {variant || size || product.brand ? (
                 <Text style={styles.muted} numberOfLines={1}>
-                  {[product.brand, variant].filter(Boolean).join(' • ')}
+                  {[product.brand, variant, size].filter(Boolean).join(' • ')}
                 </Text>
               ) : null}
               <View style={styles.priceRow}>

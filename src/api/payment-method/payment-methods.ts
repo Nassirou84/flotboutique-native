@@ -2,54 +2,72 @@ import { useQuery } from '@tanstack/react-query';
 
 import axios from '@/api/client';
 import type { PaymentMethod } from '@/types/payment-method';
-import { getErrorMessage } from '@/utils/errors';
+
+// Cards are saved only by Paystack, when the customer ticks "save my card" while paying: the app never
+// handles card numbers. Mobile money carries no reusable token, so it is never saved.
+// The last four digits and expiry are only returned to a TRUSTED device; elsewhere the API sends the brand.
 
 export const paymentMethodsQueryKey = (userId: number) => ['GET_PAYMENT_METHODS', userId] as const;
 
-/** First page only (10 items), like the web storefront. */
+type RawPaymentMethod = {
+  id: number | string;
+  methodType?: string | null;
+  cardLast4?: string | null;
+  cardBrand?: string | null;
+  expiryMonth?: string | number | null;
+  expiryYear?: string | number | null;
+  isDefault?: boolean | null;
+  createdAt?: string | null;
+};
+
+const expiryOf = (raw: RawPaymentMethod) =>
+  raw.expiryMonth == null || raw.expiryYear == null
+    ? null
+    : `${String(raw.expiryMonth).padStart(2, '0')}/${String(raw.expiryYear).slice(-2)}`;
+
+const listOf = (data: unknown): RawPaymentMethod[] => {
+  if (Array.isArray(data)) return data;
+  const envelope = data as { member?: unknown; 'hydra:member'?: unknown } | null;
+  if (Array.isArray(envelope?.member)) return envelope.member;
+  if (Array.isArray(envelope?.['hydra:member'])) return envelope['hydra:member'] as RawPaymentMethod[];
+  return [];
+};
+
+export const getPaymentMethods = async (): Promise<PaymentMethod[]> =>
+  listOf((await axios.get('/payment-methods')).data)
+    // Mobile money rows saved before it was removed can no longer be charged.
+    .filter((raw) => raw.methodType === 'card')
+    .map((raw) => ({
+      id: String(raw.id),
+      method: 'card',
+      cardBrand: raw.cardBrand ?? null,
+      lastFourDigits: raw.cardLast4 ?? null,
+      expiry: expiryOf(raw),
+      isDefault: !!raw.isDefault,
+      createdAt: raw.createdAt ?? null,
+    }));
+
 export const useGetPaymentMethods = (userId: number) =>
   useQuery({
     queryKey: paymentMethodsQueryKey(userId),
     enabled: !!userId,
     staleTime: 0,
-    queryFn: async (): Promise<PaymentMethod[]> => (await axios.get(`/users/${userId}/payment_methods`)).data['member'],
+    queryFn: getPaymentMethods,
   });
 
-/** The API only requires a non-empty provider; these are the ones the app offers. */
-export type MobileProvider = 'wave' | 'orange';
-
-export type NewPaymentMethod =
-  | { method: 'card'; cardNumber: string; cardHolderName: string; expiry: string; cvv: string; isDefault: boolean }
-  | { method: 'mobile_payment'; mobilePaymentNumber: string; mobileProvider: MobileProvider; isDefault: boolean };
-
-/** The API validates cards (Luhn, expiry, CVV) and answers 400 with those errors as a JSON string. */
-export const savePaymentMethod = async (data: NewPaymentMethod): Promise<void> => {
-  await axios.post('/payment_methods', { ...data, isActive: true });
+/** The API unsets the previous default. */
+export const setDefaultPaymentMethod = async (id: string): Promise<void> => {
+  await axios.patch(`/payment-methods/${id}/default`);
 };
 
-/** `EditPaymentMethodController` reads `isDefault`, `cardHolderName` and `expiryDate` (not `expiry`). */
-export const editPaymentMethod = async (
-  id: number,
-  data: { isDefault?: boolean; cardHolderName?: string; expiryDate?: string },
-): Promise<void> => {
-  await axios.post(`/payment_methods/${id}/edit`, data);
+export const deletePaymentMethod = async (id: string): Promise<void> => {
+  await axios.delete(`/payment-methods/${id}`);
 };
 
-export const deletePaymentMethod = async (id: number): Promise<void> => {
-  await axios.delete(`/payment_methods/${id}`);
+/** "Carte VISA •••• 4242", or "Carte VISA" when the device may not see the digits. */
+export const cardLabel = (method: PaymentMethod) => {
+  const brand = method.cardBrand ? method.cardBrand.toUpperCase() : 'bancaire';
+  return method.lastFourDigits ? `Carte ${brand} •••• ${method.lastFourDigits}` : `Carte ${brand}`;
 };
 
-/** Turns `{"cvv":"CVV invalide"}`, which the card validation puts in `detail`, into a readable sentence. */
-export function paymentErrorMessage(error: unknown, fallback: string): string {
-  const message = getErrorMessage(error, fallback);
-  try {
-    const parsed: unknown = JSON.parse(message);
-    if (parsed && typeof parsed === 'object') {
-      const values = Object.values(parsed).filter((v): v is string => typeof v === 'string');
-      if (values.length > 0) return values.join(' • ');
-    }
-  } catch {
-    // Not JSON: a plain message.
-  }
-  return message;
-}
+export const CARD_DETAILS_HIDDEN = "Les détails de la carte ne s'affichent que sur vos appareils de confiance.";

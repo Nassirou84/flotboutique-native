@@ -5,29 +5,42 @@ import { useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { useGetProduct } from '@/api/product/products';
+import { DealCountdown } from '@/components/DealCountdown';
 import { CONDITION_FROM_API, CONDITION_LABELS, coverPhotoUrl, resolveImage } from '@/data/products';
 import { colors } from '@/theme/colors';
 import type { BasketItem } from '@/types/basket';
 import { useCurrency } from '@/providers/currency-provider';
+import { basketLineDiscount, basketUnitPrice, priceChangedSinceAdded, variantLabel } from '@/utils/basket-price';
+import { getSizeOptions } from '@/utils/size';
 import { formatPrice } from '@/utils/format';
 
+import { BasketItemSize } from './BasketItemSize';
 import { QuantityStepper } from './QuantityStepper';
 
 type Props = {
   item: BasketItem;
   onChangeQuantity: (item: BasketItem, quantity: number) => Promise<void>;
   onRemove: (item: BasketItem) => Promise<void>;
+  onChangeSize: (item: BasketItem, size: string) => Promise<void>;
 };
 
-export function BasketItemCard({ item, onChangeQuantity, onRemove }: Props) {
+export function BasketItemCard({ item, onChangeQuantity, onRemove, onChangeSize }: Props) {
   const { currency, format } = useCurrency();
   const [busy, setBusy] = useState(false);
   const { product } = item;
   // The basket only carries photo IRIs, so the cover comes from the full product (cached, shared with the product page).
   const { data: fullProduct } = useGetProduct(product.slug);
   const image = resolveImage(coverPhotoUrl(fullProduct?.photos));
-  const unitPrice = item.priceAtAdd ?? product.actualPrice ?? 0;
-  const oldPrice = product.previousPrice && product.previousPrice > unitPrice ? product.previousPrice : undefined;
+  const unitPrice = basketUnitPrice(item);
+  const discount = basketLineDiscount(item);
+  const oldPrice = discount.wasPrice > 0 ? discount.wasPrice : undefined;
+  const priceChanged = priceChangedSinceAdded(item);
+  // A live deal lowers this line's price: the card is highlighted with the deal, its end and the saving.
+  const deal = discount.isDeal ? product.deal : null;
+  const savedPerUnit = deal && oldPrice ? oldPrice - unitPrice : 0;
+  // Basket payloads have the sizeType but not the options; the full product has them.
+  const sizeOptions = getSizeOptions(fullProduct ?? product);
+  const missingSize = sizeOptions.length > 0 && !item.size;
   const condition = product.productCondition ? CONDITION_FROM_API[product.productCondition] : undefined;
   const unavailable = product.isAvailable === false;
 
@@ -45,7 +58,16 @@ export function BasketItemCard({ item, onChangeQuantity, onRemove }: Props) {
   };
 
   return (
-    <View style={styles.card}>
+    <View style={[styles.card, deal && styles.cardDeal]}>
+      {deal ? (
+        <View style={styles.dealBanner}>
+          <Ionicons name="flash" size={14} color={colors.surface} />
+          <Text style={styles.dealBannerText} numberOfLines={1}>
+            {deal.campaign.title ? `${deal.campaign.title} · ` : 'Offre '}-{discount.percent}%
+          </Text>
+          <DealCountdown endsAt={deal.endsAt} style={styles.dealCountdown} />
+        </View>
+      ) : null}
       <View style={styles.main}>
         <Pressable onPress={openProduct} disabled={!product.slug} accessibilityRole="button" accessibilityLabel={product.title}>
           {image ? (
@@ -58,7 +80,7 @@ export function BasketItemCard({ item, onChangeQuantity, onRemove }: Props) {
           {item.variant ? (
             <View style={styles.variant}>
               <Text style={styles.variantText} numberOfLines={1}>
-                {item.variant}
+                {variantLabel(item.variant)}
               </Text>
             </View>
           ) : null}
@@ -70,14 +92,6 @@ export function BasketItemCard({ item, onChangeQuantity, onRemove }: Props) {
               <Text style={styles.title} numberOfLines={2}>
                 {product.title}
               </Text>
-            </Pressable>
-            <Pressable
-              onPress={() => run(() => onRemove(item))}
-              disabled={busy}
-              hitSlop={8}
-              accessibilityRole="button"
-              accessibilityLabel="Retirer du panier">
-              <Ionicons name="close" size={18} color={colors.textMuted} />
             </Pressable>
           </View>
 
@@ -93,14 +107,37 @@ export function BasketItemCard({ item, onChangeQuantity, onRemove }: Props) {
             </View>
           ) : null}
 
+          <BasketItemSize
+            size={item.size}
+            options={sizeOptions}
+            missing={missingSize}
+            disabled={busy}
+            onChange={(size) => run(() => onChangeSize(item, size))}
+          />
+
           <View style={styles.bottom}>
             <View>
-              {oldPrice ? <Text style={styles.oldPrice}>{format(oldPrice)}</Text> : null}
-              <Text style={styles.price}>
+              {oldPrice ? (
+                <View style={styles.oldRow}>
+                  <Text style={styles.oldPrice}>{format(oldPrice)}</Text>
+                  {discount.percent ? (
+                    <Text style={styles.discountBadge}>-{discount.percent}%</Text>
+                  ) : null}
+                </View>
+              ) : null}
+              <Text style={[styles.price, deal && styles.priceDeal]}>
                 {formatPrice(unitPrice)} <Text style={styles.currency}>{currency}</Text>
               </Text>
+              {savedPerUnit > 0 ? (
+                <Text style={styles.saved}>Vous économisez {format(savedPerUnit * item.quantity)}</Text>
+              ) : null}
             </View>
-            <QuantityStepper value={item.quantity} disabled={busy} onChange={(q) => run(() => onChangeQuantity(item, q))} />
+            <QuantityStepper
+              value={item.quantity}
+              disabled={busy}
+              onChange={(q) => run(() => onChangeQuantity(item, q))}
+              onRemove={() => run(() => onRemove(item))}
+            />
           </View>
         </View>
       </View>
@@ -109,7 +146,7 @@ export function BasketItemCard({ item, onChangeQuantity, onRemove }: Props) {
         <View style={styles.footerLeft}>
           <View style={[styles.dot, unavailable && styles.dotWarn]} />
           <Text style={[styles.footerText, unavailable && styles.footerTextWarn]}>
-            {unavailable ? 'Actuellement indisponible' : 'Disponible'}
+            {unavailable ? 'Actuellement indisponible' : priceChanged ? 'Prix mis à jour depuis l’ajout' : 'Disponible'}
           </Text>
         </View>
         {busy ? (
@@ -131,6 +168,32 @@ const styles = StyleSheet.create({
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: colors.border,
   },
+  cardDeal: { borderWidth: 1.5, borderColor: colors.danger, paddingTop: 0, overflow: 'hidden' },
+  dealBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    marginHorizontal: -16,
+    marginBottom: 4,
+    paddingHorizontal: 16,
+    paddingVertical: 7,
+    backgroundColor: colors.danger,
+  },
+  dealBannerText: { flexShrink: 1, fontSize: 12.5, fontWeight: '800', color: colors.surface },
+  dealCountdown: { marginLeft: 'auto', fontSize: 11, fontWeight: '600', color: colors.dangerSoft },
+  priceDeal: { color: colors.danger },
+  saved: {
+    alignSelf: 'flex-start',
+    marginTop: 3,
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 4,
+    overflow: 'hidden',
+    fontSize: 11,
+    fontWeight: '700',
+    color: colors.green,
+    backgroundColor: colors.greenSoft,
+  },
   main: { flexDirection: 'row', gap: 16 },
   image: { width: 96, height: 96, borderRadius: 8, backgroundColor: colors.imageBg },
   placeholder: { alignItems: 'center', justifyContent: 'center' },
@@ -145,6 +208,18 @@ const styles = StyleSheet.create({
     backgroundColor: colors.chipBg,
   },
   variantText: { fontSize: 10, fontWeight: '600', color: colors.text },
+  oldRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  // Same red pill as the -X% badge on the product listings.
+  discountBadge: {
+    fontSize: 11,
+    fontWeight: '800',
+    color: colors.surface,
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 999,
+    overflow: 'hidden',
+    backgroundColor: colors.danger,
+  },
   body: { flex: 1, gap: 6 },
   top: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
   titleWrap: { flex: 1 },

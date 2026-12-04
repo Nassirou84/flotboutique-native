@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useRef, type ReactNode } from 'react';
 
 import {
+  updateBasketSize,
   useAddToBasket,
   useClearBasket,
   useGetGuestBasket,
@@ -8,11 +9,15 @@ import {
   useMergeGuestBasket,
   useRemoveFromBasket,
   useUpdateBasketQuantity,
+  type RelatedItem,
 } from '@/api/basket/basket';
 import { useAuth } from '@/auth/auth-provider';
 import type { Basket, BasketItem } from '@/types/basket';
+import type { ActualVariant } from '@/types/product';
+import { variantLabel } from '@/utils/basket-price';
 import { getErrorMessage } from '@/utils/errors';
-import { notifyError, notifySuccess } from '@/utils/notify';
+import { isSameSize } from '@/utils/size';
+import { notifyBrief, notifyError } from '@/utils/notify';
 
 type Action =
   | { type: 'ADD'; item: BasketItem }
@@ -51,13 +56,20 @@ const reducer = (state: Basket | null, action: Action): Basket | null => {
   }
 };
 
+type AddOptions = { quantity?: number; variant?: ActualVariant; size?: string; isFromRelated?: boolean };
+
 type BasketContextType = {
   basket: Basket | null;
   items: BasketItem[];
   basketCount: number;
   isHydrated: boolean;
-  /** Resolves to whether the product ended up added (false when already in the basket or on error). */
-  addToBasket: (productId: number, quantity?: number, variant?: string) => Promise<boolean>;
+  /**
+   * Resolves to whether the product was added, with the products often bought with it (signed-in users).
+   * `needsOptions`: the product must be added from its page (a size or an option has to be picked).
+   */
+  addToBasket: (productId: number, options?: AddOptions) => Promise<{ added: boolean; relatedItems: RelatedItem[]; needsOptions?: boolean }>;
+  /** Sets the size of a line (the API may merge it with an identical line). */
+  updateSize: (basketItemId: number, size: string) => Promise<void>;
   removeFromBasket: (basketItemId: number) => Promise<void>;
   updateQuantity: (basketItemId: number, quantity: number) => Promise<void>;
   clearBasket: () => Promise<void>;
@@ -94,7 +106,7 @@ export function BasketProvider({ children }: { children: ReactNode }) {
       return;
     }
     const hasPendingGuestItems = guestBasket?.basketItems?.length > 0;
-    if (!isLoading && !isError && userBasket && !hasPendingGuestItems) {
+    if (!isLoading && !isError && userBasket !== undefined && !hasPendingGuestItems) {
       dispatch({ type: 'SET', basket: userBasket });
     }
   }, [user, userBasket, guestBasket, isLoading, isError, isGuestLoading]);
@@ -124,29 +136,48 @@ export function BasketProvider({ children }: { children: ReactNode }) {
   }, [user, refetchGuestBasket]);
 
   const addToBasket = useCallback<BasketContextType['addToBasket']>(
-    async (productId, quantity = 1, variant) => {
-      if (basket?.basketItems.some((i) => i.product.id === productId && i.variant === variant)) {
+    async (productId, { quantity = 1, variant, size, isFromRelated } = {}) => {
+      // Same product, variant and size: the API would only add to the quantity.
+      const sameLine = basket?.basketItems.some(
+        (i) => i.product.id === productId && variantLabel(i.variant) === (variant?.title ?? null) && isSameSize(i.size, size),
+      );
+      if (sameLine) {
         notifyError('Ce produit est déjà dans votre panier.', 'Panier');
-        return false;
+        return { added: false, relatedItems: [] };
       }
       try {
-        const item = await add({ productId, quantity, variant });
-        dispatch({ type: 'ADD', item });
-        notifySuccess('Produit ajouté au panier', 'Le produit a été ajouté avec succès.');
+        const { basketItem, relatedItems } = await add({ productId, quantity, variant, size, isFromRelated });
+        dispatch({ type: 'ADD', item: basketItem });
+        notifyBrief('Produit ajouté au panier');
         refreshGuest();
-        return true;
+        return { added: true, relatedItems };
       } catch (error) {
+        const code = error && typeof error === 'object' ? (error as { code?: string }).code : undefined;
+        if (code === 'size_required') return { added: false, relatedItems: [], needsOptions: true };
         notifyError(getErrorMessage(error, "Impossible d'ajouter le produit au panier."));
-        return false;
+        return { added: false, relatedItems: [] };
       }
     },
     [basket, add, refreshGuest],
   );
 
+  const updateSize = useCallback<BasketContextType['updateSize']>(
+    async (basketItemId, size) => {
+      try {
+        await updateBasketSize(basketItemId, size);
+        // The line may have been merged into another: reload rather than patch locally.
+        await (user ? refetchUserBasket() : refetchGuestBasket());
+      } catch (error) {
+        notifyError(getErrorMessage(error, 'Impossible de mettre à jour la taille.'));
+      }
+    },
+    [user, refetchUserBasket, refetchGuestBasket],
+  );
+
   const removeFromBasket = useCallback<BasketContextType['removeFromBasket']>(
     async (basketItemId) => {
       try {
-        await remove({ productId: basketItemId });
+        await remove({ basketItemId });
         dispatch({ type: 'REMOVE', basketItemId });
         refreshGuest();
       } catch (error) {
@@ -159,7 +190,7 @@ export function BasketProvider({ children }: { children: ReactNode }) {
   const updateQuantity = useCallback<BasketContextType['updateQuantity']>(
     async (basketItemId, quantity) => {
       try {
-        const newQuantity = await update({ productId: basketItemId, quantity });
+        const newQuantity = await update({ basketItemId, quantity });
         dispatch({ type: 'UPDATE_QUANTITY', basketItemId, quantity: newQuantity });
         refreshGuest();
       } catch (error) {
@@ -190,12 +221,13 @@ export function BasketProvider({ children }: { children: ReactNode }) {
       basketCount: basket?.basketItems.length ?? 0,
       isHydrated: !isLoading && !isError,
       addToBasket,
+      updateSize,
       removeFromBasket,
       updateQuantity,
       clearBasket,
       refresh,
     }),
-    [basket, isLoading, isError, addToBasket, removeFromBasket, updateQuantity, clearBasket, refresh],
+    [basket, isLoading, isError, addToBasket, updateSize, removeFromBasket, updateQuantity, clearBasket, refresh],
   );
 
   return <BasketContext.Provider value={value}>{children}</BasketContext.Provider>;

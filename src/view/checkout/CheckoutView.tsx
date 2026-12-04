@@ -12,6 +12,8 @@ import { CheckoutPaymentStep } from './CheckoutPaymentStep';
 import { CheckoutReviewStep } from './CheckoutReviewStep';
 import { CheckoutStepper } from './CheckoutStepper';
 import { CheckoutSuccess } from './CheckoutSuccess';
+import { DeviceBlockedSheet } from './DeviceBlockedSheet';
+import { PaystackCheckoutModal } from './PaystackCheckoutModal';
 import { useCheckout } from './use-checkout';
 
 const TITLES = { 1: 'Livraison', 2: 'Paiement', 3: 'Confirmation' } as const;
@@ -59,16 +61,30 @@ export function CheckoutView() {
               address={checkout.address}
               errors={checkout.errors}
               updateAddress={checkout.updateAddress}
+              patchAddress={checkout.patchAddress}
             />
           ) : null}
           {step === 2 ? (
-            <CheckoutPaymentStep paymentMethod={checkout.paymentMethod} setPaymentMethod={checkout.setPaymentMethod} />
+            <CheckoutPaymentStep
+              user={checkout.user}
+              paymentMethod={checkout.paymentMethod}
+              setPaymentMethod={checkout.setPaymentMethod}
+              savedCards={checkout.savedCards}
+              savedCardId={checkout.savedCardId}
+              selectSavedCard={checkout.selectSavedCard}
+              saveCard={checkout.saveCard}
+              setSaveCard={checkout.setSaveCard}
+              creditBalance={checkout.creditBalance}
+              totals={checkout.totals}
+            />
           ) : null}
           {step === 3 ? (
             <CheckoutReviewStep
               items={items}
               address={checkout.address}
               paymentMethod={checkout.paymentMethod}
+              savedCards={checkout.savedCards}
+              savedCardId={checkout.savedCardId}
               promo={checkout.promo}
               promoError={checkout.promoError}
               checkingPromo={checkout.checkingPromo}
@@ -80,8 +96,11 @@ export function CheckoutView() {
           ) : null}
         </ScrollView>
 
-        <CheckoutFooter step={step} total={checkout.totals.total} loading={checkout.placing} onPress={checkout.next} />
+        <CheckoutFooter step={step} total={checkout.totals.toPay} loading={checkout.placing} onPress={checkout.next} />
       </KeyboardAvoidingView>
+
+      <PaystackCheckoutModal url={checkout.paystackUrl} onCompleted={checkout.onPaystackCompleted} onClosed={checkout.onPaystackClosed} />
+      <DeviceBlockedSheet error={checkout.deviceBlock} onClose={checkout.dismissDeviceBlock} onRetry={checkout.retryPayment} />
     </SafeAreaView>
   );
 }

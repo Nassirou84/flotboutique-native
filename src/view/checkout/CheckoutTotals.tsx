@@ -3,9 +3,9 @@ import { StyleSheet, Text, View } from 'react-native';
 import { colors } from '@/theme/colors';
 import { useCurrency } from '@/providers/currency-provider';
 
-type Props = { subtotal: number; discount: number; shipping: number; total: number };
+type Props = { subtotal: number; discount: number; shipping: number; total: number; credit?: number; toPay?: number };
 
-export function CheckoutTotals({ subtotal, discount, shipping, total }: Props) {
+export function CheckoutTotals({ subtotal, discount, shipping, total, credit = 0, toPay = total }: Props) {
   const { format: money } = useCurrency();
   return (
     <View style={styles.wrap}>
@@ -17,6 +17,15 @@ export function CheckoutTotals({ subtotal, discount, shipping, total }: Props) {
         <Text style={styles.totalLabel}>Total</Text>
         <Text style={styles.totalValue}>{money(total)}</Text>
       </View>
+      {credit > 0 ? (
+        <>
+          <Row label="Avoir utilisé" value={`− ${money(credit)}`} valueStyle={styles.discount} />
+          <View style={styles.row}>
+            <Text style={styles.totalLabel}>Reste à payer</Text>
+            <Text style={styles.totalValue}>{money(toPay)}</Text>
+          </View>
+        </>
+      ) : null}
     </View>
   );
 }

@@ -9,9 +9,6 @@ import { colors } from '@/theme/colors';
 import { PaymentMethodCard } from './PaymentMethodCard';
 import { usePaymentMethods } from './use-payment-methods';
 
-const openForm = (id?: number) =>
-  router.push({ pathname: '/moyen-de-paiement', params: id === undefined ? {} : { id: String(id) } });
-
 export function PaymentMethodsView() {
   const { user, loading, methods, isLoading, isError, refetch, setDefault, remove } = usePaymentMethods();
   const { refreshing, refresh } = usePullToRefresh(refetch);
@@ -30,12 +27,6 @@ export function PaymentMethodsView() {
           <Ionicons name="arrow-back" size={24} color={colors.text} />
         </Pressable>
         <Text style={styles.title}>Moyens de paiement</Text>
-        {methods.length > 0 ? (
-          <Pressable onPress={() => openForm()} hitSlop={8} style={styles.add} accessibilityRole="button">
-            <Ionicons name="add" size={18} color={colors.primary} />
-            <Text style={styles.addText}>Ajouter</Text>
-          </Pressable>
-        ) : null}
       </View>
 
       <ScrollView
@@ -44,7 +35,10 @@ export function PaymentMethodsView() {
         refreshControl={
           <RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.primary} colors={[colors.primary]} />
         }>
-        <Text style={styles.description}>Gérez vos moyens de paiement enregistrés pour commander plus vite.</Text>
+        <Text style={styles.description}>
+          Vos cartes enregistrées lors d’un paiement, pour commander plus vite. Pour ajouter une carte, cochez
+          « Enregistrer ma carte » au moment de payer.
+        </Text>
 
         {isLoading ? (
           <ActivityIndicator color={colors.primary} style={styles.loading} />
@@ -60,25 +54,24 @@ export function PaymentMethodsView() {
             <View style={styles.emptyIcon}>
               <Ionicons name="card-outline" size={36} color={colors.primary} />
             </View>
-            <Text style={styles.emptyTitle}>Aucun moyen de paiement</Text>
-            <Text style={styles.emptyText}>Ajoutez une carte bancaire, Wave ou Orange Money.</Text>
-            <Pressable onPress={() => openForm()} style={styles.cta} accessibilityRole="button">
-              <Text style={styles.ctaText}>Ajouter un moyen de paiement</Text>
-            </Pressable>
+            <Text style={styles.emptyTitle}>Aucune carte enregistrée</Text>
+            <Text style={styles.emptyText}>
+              Lors de votre prochain paiement par carte, cochez « Enregistrer ma carte » pour la retrouver ici. Le Mobile
+              Money se saisit à chaque paiement.
+            </Text>
           </View>
         ) : (
           <>
             <View style={styles.count}>
               <Text style={styles.countText}>
-                {methods.length} enregistré{methods.length > 1 ? 's' : ''}
+                {methods.length} carte{methods.length > 1 ? 's' : ''} enregistrée{methods.length > 1 ? 's' : ''}
               </Text>
             </View>
             {methods.map((method) => (
               <PaymentMethodCard
                 key={method.id}
                 method={method}
-                onEdit={() => openForm(method.id)}
-                onRemove={() => remove(method.id)}
+                onRemove={() => remove(method)}
                 onSetDefault={() => setDefault(method.id)}
               />
             ))}
@@ -88,8 +81,8 @@ export function PaymentMethodsView() {
         <View style={styles.security}>
           <Ionicons name="lock-closed" size={16} color={colors.primary} />
           <Text style={styles.securityText}>
-            Le numéro de carte est chiffré et le code CVV n’est jamais enregistré. Le paiement à la livraison reste
-            disponible à tout moment.
+            Vos cartes sont conservées par notre prestataire de paiement Paystack : Flot ne voit jamais leur numéro ni leur
+            code CVV.
           </Text>
         </View>
       </ScrollView>
@@ -102,8 +95,6 @@ const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 8, height: 56 },
   back: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   title: { flex: 1, fontSize: 20, fontWeight: '700', color: colors.text },
-  add: { flexDirection: 'row', alignItems: 'center', gap: 2, paddingHorizontal: 8 },
-  addText: { fontSize: 14, fontWeight: '600', color: colors.primary },
   content: { gap: 12, padding: 16, paddingBottom: 32 },
   description: { fontSize: 14, color: colors.textMuted },
   loading: { marginTop: 32 },

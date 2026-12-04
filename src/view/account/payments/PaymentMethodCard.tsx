@@ -1,42 +1,42 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { CARD_DETAILS_HIDDEN } from '@/api/payment-method/payment-methods';
 import { colors } from '@/theme/colors';
 import type { PaymentMethod } from '@/types/payment-method';
 
-import { brandLabel, MOBILE_COUNTRY_CODE, providerLabel } from './constants';
+import { brandLabel } from './constants';
 
 type Props = {
   method: PaymentMethod;
-  onEdit: () => void;
   onRemove: () => void;
   onSetDefault: () => void;
 };
 
-export function PaymentMethodCard({ method, onEdit, onRemove, onSetDefault }: Props) {
-  const isCard = method.method === 'card';
-  const last4 = method.lastFourDigits ?? '••••';
+export function PaymentMethodCard({ method, onRemove, onSetDefault }: Props) {
 
   return (
     <View style={[styles.card, method.isDefault && styles.cardDefault]}>
       <View style={styles.top}>
         <View style={styles.icon}>
-          <Ionicons name={isCard ? 'card-outline' : 'phone-portrait-outline'} size={22} color={colors.primary} />
+          <Ionicons name="card-outline" size={22} color={colors.primary} />
         </View>
 
         <View style={styles.body}>
           <View style={styles.titleRow}>
-            <Text style={styles.title}>{isCard ? brandLabel(method.cardBrand) : providerLabel(method.mobileProvider)}</Text>
+            <Text style={styles.title}>{brandLabel(method.cardBrand)}</Text>
             {method.isDefault ? (
               <View style={styles.badge}>
                 <Text style={styles.badgeText}>Par défaut</Text>
               </View>
             ) : null}
           </View>
-          <Text style={styles.number}>
-            {isCard ? `•••• •••• •••• ${last4}` : `${MOBILE_COUNTRY_CODE} ••••••${last4}`}
-          </Text>
-          {method.cardHolderName ? <Text style={styles.holder}>{method.cardHolderName}</Text> : null}
+          {method.lastFourDigits ? (
+            <Text style={styles.number}>{`•••• •••• •••• ${method.lastFourDigits}`}</Text>
+          ) : (
+            // Untrusted device: the API sends only the brand.
+            <Text style={styles.holder}>{CARD_DETAILS_HIDDEN}</Text>
+          )}
         </View>
       </View>
 
@@ -47,15 +47,10 @@ export function PaymentMethodCard({ method, onEdit, onRemove, onSetDefault }: Pr
               <Text style={styles.setDefault}>Définir par défaut</Text>
             </Pressable>
           )}
-          <Text style={styles.meta}>{isCard ? (method.expiry ? `Expire le ${method.expiry}` : '') : 'Compte actif'}</Text>
+          {method.expiry ? <Text style={styles.meta}>{`Expire le ${method.expiry}`}</Text> : null}
         </View>
 
         <View style={styles.actions}>
-          {isCard ? (
-            <Pressable onPress={onEdit} hitSlop={8} accessibilityRole="button" accessibilityLabel="Modifier la carte">
-              <Ionicons name="create-outline" size={20} color={colors.primary} />
-            </Pressable>
-          ) : null}
           <Pressable onPress={onRemove} hitSlop={8} accessibilityRole="button" accessibilityLabel="Supprimer">
             <Ionicons name="trash-outline" size={20} color={colors.textMuted} />
           </Pressable>

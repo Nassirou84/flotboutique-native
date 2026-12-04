@@ -10,7 +10,7 @@ export function OrderPaymentCard({ payment }: { payment: OrderReceipt['order']['
 
   return (
     <DetailCard title="Paiement">
-      <DetailRow label="Mode" value={paymentMethodTitle(payment.method as Parameters<typeof paymentMethodTitle>[0])} />
+      <DetailRow label="Mode" value={paymentMethodTitle(payment.method)} />
       <DetailRow
         label="Statut"
         value={PAYMENT_STATUS_LABELS[payment.status] ?? payment.status}

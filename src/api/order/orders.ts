@@ -82,7 +82,7 @@ export const useInfiniteUserOrders = ({
     enabled: !!userId,
   });
 
-export type OrderSummary = { totalOrders: number; activeOrders: number; totalSpent: number };
+export type OrderSummary = { totalOrders: number; activeOrders: number; totalSpent: number; creditBalance?: number };
 
 export const useGetOrderSummary = (userId: number) =>
   useQuery({

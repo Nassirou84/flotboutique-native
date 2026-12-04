@@ -9,6 +9,7 @@ export const colors = {
   border: '#E2E8F0',
   chipBg: '#E8ECF5',
   danger: '#DC2626',
+  dangerSoft: '#FEE2E2',
   star: '#B45309',
   green: '#059669',
   greenSoft: '#D1FAE5',

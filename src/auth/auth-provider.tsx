@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useRef, type ReactNode } from 'react';
 
 import axios, { endpoints } from '@/api/client';
+import { revokeDevice } from '@/api/devices/devices';
 import { deleteTrustedDevice } from '@/api/trusted-devices/delete-trusted-device';
 import { editProfile } from '@/api/user/edit-profile';
 import { getAuthenticatedUser } from '@/api/user/get-authenticated-user';
@@ -211,11 +212,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const removeTrustedDevice = useCallback<AuthContextType['removeTrustedDevice']>(
     async (deviceId) => {
+      const devices = state.user?.trustedDevices ?? [];
+      // A key-bound device is revoked (kept, shown as blocked, its sessions end at once); only a trusted
+      // device may do it. Legacy fingerprint-only devices are simply forgotten.
+      if (devices.find((d) => d.id === deviceId)?.keyId) {
+        await revokeDevice(Number(deviceId));
+        dispatch({
+          type: 'UPDATE_USER',
+          fields: { trustedDevices: devices.map((d) => (d.id === deviceId ? { ...d, status: 'revoked' as const } : d)) },
+        });
+        return;
+      }
       await deleteTrustedDevice(deviceId);
-      dispatch({
-        type: 'UPDATE_USER',
-        fields: { trustedDevices: state.user?.trustedDevices?.filter((d) => d.id !== deviceId) ?? [] },
-      });
+      dispatch({ type: 'UPDATE_USER', fields: { trustedDevices: devices.filter((d) => d.id !== deviceId) } });
     },
     [state.user?.trustedDevices],
   );
