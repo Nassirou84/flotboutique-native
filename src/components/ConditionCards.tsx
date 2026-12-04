@@ -11,14 +11,14 @@ const ITEMS: { key: Condition; label: string; text: string; icon: IconName; colo
   {
     key: 'neuf',
     label: 'Neuf Scellé',
-    text: 'Garantie constructeur 12 mois',
+    text: 'Garantie 6 mois',
     icon: 'checkmark-circle-outline',
     color: '#1E3A8A',
   },
   {
     key: 'reconditionne',
     label: 'Reconditionné A+',
-    text: 'Testé 40 pts, Grade A+',
+    text: 'Testé 40 pts, garantie 45 jours',
     icon: 'sparkles-outline',
     color: '#1D4ED8',
   },

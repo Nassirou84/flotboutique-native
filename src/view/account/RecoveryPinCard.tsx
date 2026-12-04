@@ -1,8 +1,9 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useState } from 'react';
-import { ActivityIndicator, Alert, KeyboardAvoidingView, Modal, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { removeRecoveryPin, setRecoveryPin } from '@/api/devices/devices';
+import { BottomSheet } from '@/components/BottomSheet';
 import { colors } from '@/theme/colors';
 import { getErrorMessage } from '@/utils/errors';
 import { notifyError, notifySuccess } from '@/utils/notify';
@@ -122,62 +123,58 @@ function RecoveryPinModal({ visible, isSet, onClose, onSaved }: ModalProps) {
   };
 
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={close}>
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.backdrop}>
-        <View style={styles.sheet}>
-          <Text style={styles.sheetTitle}>{isSet ? 'Changer le code' : 'Créer un code de récupération'}</Text>
-          <Text style={styles.description}>
-            Choisissez un code à 6 chiffres facile à retenir. Notre support vous le demandera si vous perdez un jour tous vos
-            appareils de confiance.
-          </Text>
+    <BottomSheet visible={visible} onClose={close} dismissOnBackdrop={false} keyboardAvoiding style={styles.sheet}>
+      <Text style={styles.sheetTitle}>{isSet ? 'Changer le code' : 'Créer un code de récupération'}</Text>
+      <Text style={styles.description}>
+        Choisissez un code à 6 chiffres facile à retenir. Notre support vous le demandera si vous perdez un jour tous vos
+        appareils de confiance.
+      </Text>
 
-          {[
-            { label: 'Nouveau code', value: pin, onChange: (v: string) => setPin(digitsOnly(v)) },
-            {
-              label: 'Confirmer le code',
-              value: confirm,
-              onChange: (v: string) => {
-                const value = digitsOnly(v);
-                setConfirm(value);
-                setError(value.length === 6 && value !== pin ? 'Les deux codes ne correspondent pas.' : undefined);
-              },
-            },
-          ].map((field) => (
-            <View key={field.label} style={styles.field}>
-              <Text style={styles.label}>{field.label}</Text>
-              <TextInput
-                value={field.value}
-                onChangeText={field.onChange}
-                placeholder="6 chiffres"
-                placeholderTextColor={colors.strike}
-                keyboardType="number-pad"
-                secureTextEntry={!show}
-                maxLength={6}
-                style={styles.input}
-              />
-            </View>
-          ))}
-
-          <Pressable onPress={() => setShow(!show)} style={styles.showRow} accessibilityRole="button">
-            <Ionicons name={show ? 'eye-off-outline' : 'eye-outline'} size={18} color={colors.textMuted} />
-            <Text style={styles.showText}>{show ? 'Masquer le code' : 'Afficher le code'}</Text>
-          </Pressable>
-
-          {error ? <Text style={styles.error}>{error}</Text> : null}
-
-          <Pressable
-            onPress={save}
-            disabled={busy || pin.length !== 6 || confirm.length !== 6}
-            style={[styles.button, styles.buttonPrimary, styles.fullWidth, (busy || pin.length !== 6 || confirm.length !== 6) && styles.disabled]}
-            accessibilityRole="button">
-            {busy ? <ActivityIndicator color={colors.surface} /> : <Text style={[styles.buttonText, { color: colors.surface }]}>Enregistrer le code</Text>}
-          </Pressable>
-          <Pressable onPress={close} style={[styles.button, styles.fullWidth]} accessibilityRole="button">
-            <Text style={[styles.buttonText, { color: colors.textMuted }]}>Annuler</Text>
-          </Pressable>
+      {[
+        { label: 'Nouveau code', value: pin, onChange: (v: string) => setPin(digitsOnly(v)) },
+        {
+          label: 'Confirmer le code',
+          value: confirm,
+          onChange: (v: string) => {
+            const value = digitsOnly(v);
+            setConfirm(value);
+            setError(value.length === 6 && value !== pin ? 'Les deux codes ne correspondent pas.' : undefined);
+          },
+        },
+      ].map((field) => (
+        <View key={field.label} style={styles.field}>
+          <Text style={styles.label}>{field.label}</Text>
+          <TextInput
+            value={field.value}
+            onChangeText={field.onChange}
+            placeholder="6 chiffres"
+            placeholderTextColor={colors.strike}
+            keyboardType="number-pad"
+            secureTextEntry={!show}
+            maxLength={6}
+            style={styles.input}
+          />
         </View>
-      </KeyboardAvoidingView>
-    </Modal>
+      ))}
+
+      <Pressable onPress={() => setShow(!show)} style={styles.showRow} accessibilityRole="button">
+        <Ionicons name={show ? 'eye-off-outline' : 'eye-outline'} size={18} color={colors.textMuted} />
+        <Text style={styles.showText}>{show ? 'Masquer le code' : 'Afficher le code'}</Text>
+      </Pressable>
+
+      {error ? <Text style={styles.error}>{error}</Text> : null}
+
+      <Pressable
+        onPress={save}
+        disabled={busy || pin.length !== 6 || confirm.length !== 6}
+        style={[styles.button, styles.buttonPrimary, styles.fullWidth, (busy || pin.length !== 6 || confirm.length !== 6) && styles.disabled]}
+        accessibilityRole="button">
+        {busy ? <ActivityIndicator color={colors.surface} /> : <Text style={[styles.buttonText, { color: colors.surface }]}>Enregistrer le code</Text>}
+      </Pressable>
+      <Pressable onPress={close} style={[styles.button, styles.fullWidth]} accessibilityRole="button">
+        <Text style={[styles.buttonText, { color: colors.textMuted }]}>Annuler</Text>
+      </Pressable>
+    </BottomSheet>
   );
 }
 
@@ -204,8 +201,7 @@ const styles = StyleSheet.create({
   buttonText: { fontSize: 14, fontWeight: '700' },
   disabled: { opacity: 0.5 },
   fullWidth: { alignSelf: 'stretch' },
-  backdrop: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(15, 23, 42, 0.4)' },
-  sheet: { gap: 12, padding: 20, paddingBottom: 36, borderTopLeftRadius: 20, borderTopRightRadius: 20, backgroundColor: colors.surface },
+  sheet: { gap: 12 },
   sheetTitle: { fontSize: 18, fontWeight: '700', color: colors.text },
   field: { gap: 6 },
   label: { fontSize: 13, fontWeight: '600', color: colors.text },

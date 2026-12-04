@@ -1,8 +1,9 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useState } from 'react';
-import { ActivityIndicator, KeyboardAvoidingView, Modal, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { confirmDeviceVerificationCode, sendDeviceVerificationCode, type DeviceBlockedError } from '@/api/devices/devices';
+import { BottomSheet } from '@/components/BottomSheet';
 import { colors } from '@/theme/colors';
 import { getErrorMessage } from '@/utils/errors';
 import { formatLongDate } from '@/utils/format';
@@ -78,69 +79,70 @@ function DeviceBlockedContent({ error, onClose, onRetry }: Props & { error: Devi
   }
 
   return (
-    <Modal visible transparent animationType="slide" onRequestClose={() => {
-      if (!busy) onClose();
-    }}>
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.backdrop}>
-        <View style={styles.sheet}>
-          <View style={styles.iconWrap}>
-            <Ionicons name={viaEmail ? 'mail-outline' : 'shield-outline'} size={26} color={viaEmail ? colors.primary : colors.orange} />
-          </View>
-          <Text style={styles.title}>{title}</Text>
-          <Text style={styles.description}>{description}</Text>
+    <BottomSheet
+      visible
+      onClose={onClose}
+      onRequestClose={() => {
+        if (!busy) onClose();
+      }}
+      dismissOnBackdrop={false}
+      keyboardAvoiding
+      style={styles.sheet}>
+      <View style={styles.iconWrap}>
+        <Ionicons name={viaEmail ? 'mail-outline' : 'shield-outline'} size={26} color={viaEmail ? colors.primary : colors.orange} />
+      </View>
+      <Text style={styles.title}>{title}</Text>
+      <Text style={styles.description}>{description}</Text>
 
-          {viaEmail && codeSent ? (
-            <TextInput
-              value={code}
-              onChangeText={setCode}
-              placeholder="Code de vérification"
-              placeholderTextColor={colors.strike}
-              keyboardType="number-pad"
-              autoComplete="one-time-code"
-              textContentType="oneTimeCode"
-              style={styles.input}
-              onSubmitEditing={confirmCode}
-            />
-          ) : null}
+      {viaEmail && codeSent ? (
+        <TextInput
+          value={code}
+          onChangeText={setCode}
+          placeholder="Code de vérification"
+          placeholderTextColor={colors.strike}
+          keyboardType="number-pad"
+          autoComplete="one-time-code"
+          textContentType="oneTimeCode"
+          style={styles.input}
+          onSubmitEditing={confirmCode}
+        />
+      ) : null}
 
-          {waitingForApproval ? (
-            <Pressable
-              onPress={() => {
-                onClose();
-                onRetry();
-              }}
-              style={[styles.button, styles.primary]}
-              accessibilityRole="button">
-              <Text style={[styles.buttonText, { color: colors.surface }]}>J’ai approuvé, payer à nouveau</Text>
-            </Pressable>
-          ) : null}
-          {viaEmail && !codeSent ? (
-            <Pressable onPress={sendCode} disabled={busy} style={[styles.button, styles.primary, busy && styles.disabled]} accessibilityRole="button">
-              {busy ? <ActivityIndicator color={colors.surface} /> : <Text style={[styles.buttonText, { color: colors.surface }]}>M’envoyer un code</Text>}
-            </Pressable>
-          ) : null}
-          {viaEmail && codeSent ? (
-            <Pressable
-              onPress={confirmCode}
-              disabled={busy || !code.trim()}
-              style={[styles.button, styles.primary, (busy || !code.trim()) && styles.disabled]}
-              accessibilityRole="button">
-              {busy ? <ActivityIndicator color={colors.surface} /> : <Text style={[styles.buttonText, { color: colors.surface }]}>Confirmer</Text>}
-            </Pressable>
-          ) : null}
+      {waitingForApproval ? (
+        <Pressable
+          onPress={() => {
+            onClose();
+            onRetry();
+          }}
+          style={[styles.button, styles.primary]}
+          accessibilityRole="button">
+          <Text style={[styles.buttonText, { color: colors.surface }]}>J’ai approuvé, payer à nouveau</Text>
+        </Pressable>
+      ) : null}
+      {viaEmail && !codeSent ? (
+        <Pressable onPress={sendCode} disabled={busy} style={[styles.button, styles.primary, busy && styles.disabled]} accessibilityRole="button">
+          {busy ? <ActivityIndicator color={colors.surface} /> : <Text style={[styles.buttonText, { color: colors.surface }]}>M’envoyer un code</Text>}
+        </Pressable>
+      ) : null}
+      {viaEmail && codeSent ? (
+        <Pressable
+          onPress={confirmCode}
+          disabled={busy || !code.trim()}
+          style={[styles.button, styles.primary, (busy || !code.trim()) && styles.disabled]}
+          accessibilityRole="button">
+          {busy ? <ActivityIndicator color={colors.surface} /> : <Text style={[styles.buttonText, { color: colors.surface }]}>Confirmer</Text>}
+        </Pressable>
+      ) : null}
 
-          <Pressable onPress={onClose} disabled={busy} style={styles.button} accessibilityRole="button">
-            <Text style={[styles.buttonText, { color: colors.textMuted }]}>Fermer</Text>
-          </Pressable>
-        </View>
-      </KeyboardAvoidingView>
-    </Modal>
+      <Pressable onPress={onClose} disabled={busy} style={styles.button} accessibilityRole="button">
+        <Text style={[styles.buttonText, { color: colors.textMuted }]}>Fermer</Text>
+      </Pressable>
+    </BottomSheet>
   );
 }
 
 const styles = StyleSheet.create({
-  backdrop: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(15, 23, 42, 0.45)' },
-  sheet: { gap: 12, padding: 20, paddingBottom: 36, borderTopLeftRadius: 20, borderTopRightRadius: 20, backgroundColor: colors.surface },
+  sheet: { gap: 12 },
   iconWrap: {
     width: 52,
     height: 52,

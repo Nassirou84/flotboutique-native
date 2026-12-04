@@ -1,6 +1,8 @@
 import { useQuery } from '@tanstack/react-query';
 
 import axios from '@/api/client';
+import { searchProductsWithFallback } from '@/api/product/products';
+import { coverPhotoUrl, resolveImage } from '@/data/products';
 
 /** An active collection (GET /collections, /collections/{id}); its products come from the search engine. */
 export interface CollectionSummary {
@@ -18,6 +20,20 @@ export const useCollections = () =>
     queryKey: ['COLLECTIONS'],
     queryFn: async (): Promise<CollectionSummary[]> => (await axios.get('/collections')).data.member ?? [],
     staleTime: 60_000,
+  });
+
+const PREVIEW_COUNT = 3;
+
+/** Photos of the first products of a collection: its own picture is usually an icon, these show what it holds. */
+export const useCollectionPreview = (id: number, enabled = true) =>
+  useQuery({
+    queryKey: ['COLLECTION_PREVIEW', id],
+    enabled: enabled && id > 0,
+    staleTime: 5 * 60_000,
+    queryFn: async (): Promise<string[]> => {
+      const page = await searchProductsWithFallback(1, { collection: id, itemsPerPage: PREVIEW_COUNT, sort: 'relevance' });
+      return page.products.map((p) => resolveImage(coverPhotoUrl(p.photos))).filter((url): url is string => !!url);
+    },
   });
 
 /** The active collections the admin chose for the home screen, newest first. */

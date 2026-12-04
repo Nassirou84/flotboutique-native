@@ -6,6 +6,8 @@ import { FlatList, Pressable, StyleSheet, Text, useWindowDimensions, View } from
 
 import { colors } from '@/theme/colors';
 
+import { DealCountdown } from './DealCountdown';
+
 export type HeroSlide = {
   id: string;
   badge: string;
@@ -14,6 +16,10 @@ export type HeroSlide = {
   cta: string;
   /** Remote background image. Falls back to a dark gradient-like panel when absent. */
   image?: string;
+  /** Background color when there is no image (a deal campaign's own color). */
+  color?: string;
+  /** When set, the live countdown to this date replaces the subtitle. */
+  endsAt?: string;
   onPress: () => void;
 };
 
@@ -54,17 +60,23 @@ export function HeroCarousel({ slides }: { slides: HeroSlide[] }) {
         onScrollEndDrag={() => setDragging(false)}
         onMomentumScrollEnd={(e) => setIndex(Math.round(e.nativeEvent.contentOffset.x / slideWidth))}
         renderItem={({ item }) => (
-          <View style={[styles.slide, { width: slideWidth }]}>
+          <View style={[styles.slide, { width: slideWidth }, item.color ? { backgroundColor: item.color } : null]}>
             {item.image ? <Image source={{ uri: item.image }} style={StyleSheet.absoluteFill} contentFit="cover" /> : null}
-            <View style={[StyleSheet.absoluteFill, styles.overlay]} />
+            {item.image || !item.color ? <View style={[StyleSheet.absoluteFill, styles.overlay]} /> : null}
             <View style={styles.badge}>
               <Ionicons name="flame" size={12} color="#FDBA74" />
               <Text style={styles.badgeText}>{item.badge}</Text>
             </View>
-            <Text style={styles.title}>{item.title}</Text>
-            <Text style={styles.subtitle} numberOfLines={1}>
-              {item.subtitle}
+            <Text style={styles.title} numberOfLines={1}>
+              {item.title}
             </Text>
+            {item.endsAt ? (
+              <DealCountdown endsAt={item.endsAt} style={styles.subtitle} />
+            ) : (
+              <Text style={styles.subtitle} numberOfLines={1}>
+                {item.subtitle}
+              </Text>
+            )}
             <Pressable onPress={item.onPress} style={styles.cta} accessibilityRole="button">
               <Text style={styles.ctaText}>{item.cta}</Text>
               <Ionicons name="arrow-forward" size={16} color="#fff" />

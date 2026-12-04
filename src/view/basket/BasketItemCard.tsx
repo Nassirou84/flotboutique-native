@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { useGetProduct } from '@/api/product/products';
 import { DealCountdown } from '@/components/DealCountdown';
@@ -12,7 +12,6 @@ import type { BasketItem } from '@/types/basket';
 import { useCurrency } from '@/providers/currency-provider';
 import { basketLineDiscount, basketUnitPrice, priceChangedSinceAdded, variantLabel } from '@/utils/basket-price';
 import { getSizeOptions } from '@/utils/size';
-import { formatPrice } from '@/utils/format';
 
 import { BasketItemSize } from './BasketItemSize';
 import { QuantityStepper } from './QuantityStepper';
@@ -25,18 +24,22 @@ type Props = {
 };
 
 export function BasketItemCard({ item, onChangeQuantity, onRemove, onChangeSize }: Props) {
-  const { currency, format } = useCurrency();
+  const { format } = useCurrency();
   const [busy, setBusy] = useState(false);
   const { product } = item;
   // The basket only carries photo IRIs, so the cover comes from the full product (cached, shared with the product page).
   const { data: fullProduct } = useGetProduct(product.slug);
   const image = resolveImage(coverPhotoUrl(fullProduct?.photos));
-  const unitPrice = basketUnitPrice(item);
-  const discount = basketLineDiscount(item);
+  // The basket payload may lack the live deal, so it is read from the full product when that has loaded.
+  const priced: BasketItem = fullProduct
+    ? { ...item, product: { ...product, actualPrice: fullProduct.actualPrice ?? product.actualPrice, dealPrice: fullProduct.dealPrice, deal: fullProduct.deal } }
+    : item;
+  const unitPrice = basketUnitPrice(priced);
+  const discount = basketLineDiscount(priced);
   const oldPrice = discount.wasPrice > 0 ? discount.wasPrice : undefined;
-  const priceChanged = priceChangedSinceAdded(item);
+  const priceChanged = priceChangedSinceAdded(priced);
   // A live deal lowers this line's price: the card is highlighted with the deal, its end and the saving.
-  const deal = discount.isDeal ? product.deal : null;
+  const deal = discount.isDeal ? priced.product.deal : null;
   const savedPerUnit = deal && oldPrice ? oldPrice - unitPrice : 0;
   // Basket payloads have the sizeType but not the options; the full product has them.
   const sizeOptions = getSizeOptions(fullProduct ?? product);
@@ -58,7 +61,7 @@ export function BasketItemCard({ item, onChangeQuantity, onRemove, onChangeSize 
   };
 
   return (
-    <View style={[styles.card, deal && styles.cardDeal]}>
+    <View style={[styles.card, deal && styles.cardDeal, busy && styles.busy]}>
       {deal ? (
         <View style={styles.dealBanner}>
           <Ionicons name="flash" size={14} color={colors.surface} />
@@ -68,8 +71,19 @@ export function BasketItemCard({ item, onChangeQuantity, onRemove, onChangeSize 
           <DealCountdown endsAt={deal.endsAt} style={styles.dealCountdown} />
         </View>
       ) : null}
-      <View style={styles.main}>
-        <Pressable onPress={openProduct} disabled={!product.slug} accessibilityRole="button" accessibilityLabel={product.title}>
+
+      <View style={styles.row}>
+        <Pressable
+          onPress={openProduct}
+          disabled={!product.slug}
+          style={styles.imageWrap}
+          accessibilityRole="button"
+          accessibilityLabel={product.title}>
+          {deal ? (
+            <View style={styles.dealBadge} accessibilityLabel={`Offre -${discount.percent} %`}>
+              <Text style={styles.dealBadgeText}>-{discount.percent}%</Text>
+            </View>
+          ) : null}
           {image ? (
             <Image source={{ uri: image }} style={styles.image} contentFit="contain" />
           ) : (
@@ -77,35 +91,21 @@ export function BasketItemCard({ item, onChangeQuantity, onRemove, onChangeSize 
               <Ionicons name="cube-outline" size={28} color={colors.strike} />
             </View>
           )}
-          {item.variant ? (
-            <View style={styles.variant}>
-              <Text style={styles.variantText} numberOfLines={1}>
-                {variantLabel(item.variant)}
-              </Text>
-            </View>
-          ) : null}
         </Pressable>
 
         <View style={styles.body}>
-          <View style={styles.top}>
-            <Pressable onPress={openProduct} disabled={!product.slug} style={styles.titleWrap}>
-              <Text style={styles.title} numberOfLines={2}>
-                {product.title}
+          <Pressable onPress={openProduct} disabled={!product.slug}>
+            <Text style={styles.title} numberOfLines={1}>
+              {product.title}
+            </Text>
+            {product.brand || condition || item.variant ? (
+              <Text style={styles.brand} numberOfLines={1}>
+                {[product.brand, condition ? CONDITION_LABELS[condition] : null, item.variant ? variantLabel(item.variant) : null]
+                  .filter(Boolean)
+                  .join(' · ')}
               </Text>
-            </Pressable>
-          </View>
-
-          {condition || product.brand ? (
-            <View style={styles.tags}>
-              {condition ? (
-                <View style={styles.condition}>
-                  <Ionicons name="checkmark-circle" size={12} color={colors.primary} />
-                  <Text style={styles.conditionText}>{CONDITION_LABELS[condition]}</Text>
-                </View>
-              ) : null}
-              {product.brand ? <Text style={styles.brand}>{product.brand}</Text> : null}
-            </View>
-          ) : null}
+            ) : null}
+          </Pressable>
 
           <BasketItemSize
             size={item.size}
@@ -115,76 +115,104 @@ export function BasketItemCard({ item, onChangeQuantity, onRemove, onChangeSize 
             onChange={(size) => run(() => onChangeSize(item, size))}
           />
 
-          <View style={styles.bottom}>
+          <View style={styles.actions}>
             <View>
-              {oldPrice ? (
-                <View style={styles.oldRow}>
-                  <Text style={styles.oldPrice}>{format(oldPrice)}</Text>
-                  {discount.percent ? (
-                    <Text style={styles.discountBadge}>-{discount.percent}%</Text>
-                  ) : null}
-                </View>
-              ) : null}
-              <Text style={[styles.price, deal && styles.priceDeal]}>
-                {formatPrice(unitPrice)} <Text style={styles.currency}>{currency}</Text>
-              </Text>
-              {savedPerUnit > 0 ? (
-                <Text style={styles.saved}>Vous économisez {format(savedPerUnit * item.quantity)}</Text>
-              ) : null}
+              <Text style={[styles.price, deal && styles.priceDeal]}>{format(unitPrice)}</Text>
+              {oldPrice ? <Text style={styles.oldPrice}>{format(oldPrice)}</Text> : null}
+              {item.quantity > 1 ? <Text style={styles.lineTotal}>Total : {format(unitPrice * item.quantity)}</Text> : null}
             </View>
-            <QuantityStepper
-              value={item.quantity}
-              disabled={busy}
-              onChange={(q) => run(() => onChangeQuantity(item, q))}
-              onRemove={() => run(() => onRemove(item))}
-            />
+            <QuantityStepper value={item.quantity} min={1} disabled={busy} onChange={(q) => run(() => onChangeQuantity(item, q))} />
           </View>
         </View>
+
+        <Pressable
+          onPress={() => run(() => onRemove(item))}
+          disabled={busy}
+          hitSlop={8}
+          style={styles.remove}
+          accessibilityRole="button"
+          accessibilityLabel="Retirer du panier">
+          <Ionicons name="trash-outline" size={18} color={colors.textMuted} />
+        </Pressable>
       </View>
 
-      <View style={[styles.footer, unavailable && styles.footerWarn]}>
-        <View style={styles.footerLeft}>
-          <View style={[styles.dot, unavailable && styles.dotWarn]} />
-          <Text style={[styles.footerText, unavailable && styles.footerTextWarn]}>
-            {unavailable ? 'Actuellement indisponible' : priceChanged ? 'Prix mis à jour depuis l’ajout' : 'Disponible'}
+      {savedPerUnit > 0 ? (
+        <Text style={styles.saved}>Vous économisez {format(savedPerUnit * item.quantity)}</Text>
+      ) : null}
+
+      {unavailable || priceChanged ? (
+        <View style={[styles.notice, unavailable && styles.noticeWarn]}>
+          <Ionicons
+            name={unavailable ? 'alert-circle' : 'information-circle'}
+            size={14}
+            color={unavailable ? colors.orange : colors.textMuted}
+          />
+          <Text style={[styles.noticeText, unavailable && styles.noticeTextWarn]}>
+            {unavailable ? 'Actuellement indisponible' : 'Prix mis à jour depuis l’ajout'}
           </Text>
         </View>
-        {busy ? (
-          <ActivityIndicator size="small" color={colors.primary} />
-        ) : item.quantity > 1 ? (
-          <Text style={styles.lineTotal}>Total : {format(unitPrice * item.quantity)}</Text>
-        ) : null}
-      </View>
+      ) : null}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   card: {
-    gap: 8,
-    padding: 16,
     borderRadius: 12,
+    overflow: 'hidden',
     backgroundColor: colors.surface,
-    borderWidth: StyleSheet.hairlineWidth,
+    borderWidth: 1,
     borderColor: colors.border,
   },
-  cardDeal: { borderWidth: 1.5, borderColor: colors.danger, paddingTop: 0, overflow: 'hidden' },
+  cardDeal: { borderColor: colors.danger },
+  busy: { opacity: 0.6 },
   dealBanner: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    marginHorizontal: -16,
-    marginBottom: 4,
     paddingHorizontal: 16,
     paddingVertical: 7,
     backgroundColor: colors.danger,
   },
   dealBannerText: { flexShrink: 1, fontSize: 12.5, fontWeight: '800', color: colors.surface },
   dealCountdown: { marginLeft: 'auto', fontSize: 11, fontWeight: '600', color: colors.dangerSoft },
+  row: { flexDirection: 'row', gap: 16, padding: 16 },
+  imageWrap: {
+    width: 80,
+    height: 96,
+    borderRadius: 8,
+    overflow: 'hidden',
+    backgroundColor: colors.imageBg,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.border,
+  },
+  image: { width: '100%', height: '100%' },
+  placeholder: { alignItems: 'center', justifyContent: 'center' },
+  dealBadge: {
+    position: 'absolute',
+    top: 4,
+    left: 4,
+    zIndex: 1,
+    height: 20,
+    paddingHorizontal: 6,
+    borderRadius: 999,
+    justifyContent: 'center',
+    backgroundColor: colors.danger,
+  },
+  dealBadgeText: { fontSize: 10, fontWeight: '800', color: colors.surface },
+  body: { flex: 1, gap: 6, paddingRight: 24 },
+  title: { fontSize: 14, fontWeight: '700', color: colors.text },
+  brand: { fontSize: 10, fontWeight: '500', color: colors.textMuted },
+  actions: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: 8, marginTop: 'auto' },
+  price: { fontSize: 14, fontWeight: '700', color: colors.primary },
   priceDeal: { color: colors.danger },
+  oldPrice: { fontSize: 11, color: colors.strike, textDecorationLine: 'line-through' },
+  lineTotal: { fontSize: 11, fontWeight: '600', color: colors.textMuted },
+  remove: { position: 'absolute', top: 12, right: 12, padding: 4 },
   saved: {
     alignSelf: 'flex-start',
-    marginTop: 3,
+    marginHorizontal: 16,
+    marginBottom: 12,
     paddingHorizontal: 6,
     paddingVertical: 2,
     borderRadius: 4,
@@ -194,66 +222,18 @@ const styles = StyleSheet.create({
     color: colors.green,
     backgroundColor: colors.greenSoft,
   },
-  main: { flexDirection: 'row', gap: 16 },
-  image: { width: 96, height: 96, borderRadius: 8, backgroundColor: colors.imageBg },
-  placeholder: { alignItems: 'center', justifyContent: 'center' },
-  variant: {
-    position: 'absolute',
-    top: 4,
-    left: 4,
-    maxWidth: 88,
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    borderRadius: 4,
-    backgroundColor: colors.chipBg,
-  },
-  variantText: { fontSize: 10, fontWeight: '600', color: colors.text },
-  oldRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  // Same red pill as the -X% badge on the product listings.
-  discountBadge: {
-    fontSize: 11,
-    fontWeight: '800',
-    color: colors.surface,
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    borderRadius: 999,
-    overflow: 'hidden',
-    backgroundColor: colors.danger,
-  },
-  body: { flex: 1, gap: 6 },
-  top: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
-  titleWrap: { flex: 1 },
-  title: { fontSize: 15, fontWeight: '600', lineHeight: 20, color: colors.text },
-  tags: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6 },
-  condition: {
+  notice: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 2,
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-    borderRadius: 999,
-    backgroundColor: colors.primarySoft,
-  },
-  conditionText: { fontSize: 11, fontWeight: '500', color: colors.primary },
-  brand: { fontSize: 11, color: colors.textMuted },
-  bottom: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: 8, marginTop: 'auto' },
-  oldPrice: { fontSize: 11, color: colors.strike, textDecorationLine: 'line-through' },
-  price: { fontSize: 18, fontWeight: '700', color: colors.primary },
-  currency: { fontSize: 12 },
-  footer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    gap: 6,
+    marginHorizontal: 16,
+    marginBottom: 12,
     paddingHorizontal: 8,
     paddingVertical: 6,
     borderRadius: 8,
     backgroundColor: colors.background,
   },
-  footerWarn: { backgroundColor: colors.orangeSoft },
-  footerLeft: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.green },
-  dotWarn: { backgroundColor: colors.orange },
-  footerText: { fontSize: 11, color: colors.text },
-  footerTextWarn: { color: colors.orange },
-  lineTotal: { fontSize: 11, fontWeight: '600', color: colors.text },
+  noticeWarn: { backgroundColor: colors.orangeSoft },
+  noticeText: { flex: 1, fontSize: 11, color: colors.textMuted },
+  noticeTextWarn: { color: colors.orange },
 });

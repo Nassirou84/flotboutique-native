@@ -1,7 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Text } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text } from 'react-native';
 
+import { BottomSheet } from '@/components/BottomSheet';
 import { colors } from '@/theme/colors';
 
 type Props = {
@@ -31,31 +32,27 @@ export function BasketItemSize({ size, options, missing, disabled, onChange }: P
         {options.length > 0 ? <Ionicons name="chevron-down" size={14} color={missing ? colors.orange : colors.textMuted} /> : null}
       </Pressable>
 
-      <Modal visible={open} transparent animationType="slide" onRequestClose={() => setOpen(false)}>
-        <Pressable style={styles.backdrop} onPress={() => setOpen(false)}>
-          <Pressable style={styles.sheet} onPress={() => {}}>
-            <Text style={styles.title}>Choisir une taille</Text>
-            <ScrollView contentContainerStyle={styles.grid}>
-              {options.map((option) => {
-                const selected = option === size;
-                return (
-                  <Pressable
-                    key={option}
-                    onPress={() => {
-                      setOpen(false);
-                      if (!selected) onChange(option);
-                    }}
-                    style={[styles.option, selected && styles.optionSelected]}
-                    accessibilityRole="radio"
-                    accessibilityState={{ selected }}>
-                    <Text style={[styles.optionText, selected && styles.optionTextSelected]}>{option}</Text>
-                  </Pressable>
-                );
-              })}
-            </ScrollView>
-          </Pressable>
-        </Pressable>
-      </Modal>
+      <BottomSheet visible={open} onClose={() => setOpen(false)} style={styles.sheet}>
+        <Text style={styles.title}>Choisir une taille</Text>
+        <ScrollView contentContainerStyle={styles.grid}>
+          {options.map((option) => {
+            const selected = option === size;
+            return (
+              <Pressable
+                key={option}
+                onPress={() => {
+                  setOpen(false);
+                  if (!selected) onChange(option);
+                }}
+                style={[styles.option, selected && styles.optionSelected]}
+                accessibilityRole="radio"
+                accessibilityState={{ selected }}>
+                <Text style={[styles.optionText, selected && styles.optionTextSelected]}>{option}</Text>
+              </Pressable>
+            );
+          })}
+        </ScrollView>
+      </BottomSheet>
     </>
   );
 }
@@ -75,8 +72,7 @@ const styles = StyleSheet.create({
   chipMissing: { backgroundColor: colors.orangeSoft },
   chipText: { fontSize: 12, fontWeight: '600', color: colors.text },
   chipTextMissing: { color: colors.orange },
-  backdrop: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(15, 23, 42, 0.4)' },
-  sheet: { maxHeight: '60%', gap: 12, padding: 20, paddingBottom: 36, borderTopLeftRadius: 20, borderTopRightRadius: 20, backgroundColor: colors.surface },
+  sheet: { maxHeight: '60%', gap: 12 },
   title: { fontSize: 17, fontWeight: '700', color: colors.text },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   option: { minWidth: 64, paddingHorizontal: 12, paddingVertical: 10, borderRadius: 10, borderWidth: 1, borderColor: colors.border, alignItems: 'center' },

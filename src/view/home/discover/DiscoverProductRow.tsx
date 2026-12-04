@@ -3,7 +3,6 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { CompactProductCard } from '@/components/CompactProductCard';
 import { SkeletonBlock, SkeletonPulse } from '@/components/Skeleton';
 import type { ProductView } from '@/data/products';
-import { useQuickAdd } from '@/hooks/use-quick-add';
 import { useWishlist } from '@/providers/wishlist-provider';
 import { colors } from '@/theme/colors';
 
@@ -15,11 +14,10 @@ type Props = {
   text?: string;
 };
 
-const CARD_WIDTH = 168;
+const CARD_WIDTH = 200;
 
 /** A horizontal strip of product cards, wired to the basket and the wishlist; nothing when it is empty. */
 export function DiscoverProductRow({ products, isLoading, heading, text }: Props) {
-  const quickAdd = useQuickAdd();
   const { wishlistMember, toggleWishlist } = useWishlist();
 
   if (!isLoading && !products?.length) return null;
@@ -48,7 +46,6 @@ export function DiscoverProductRow({ products, isLoading, heading, text }: Props
                   product={product}
                   favorite={wishlistMember.has(product.id)}
                   onToggleFavorite={() => toggleWishlist({ id: product.id, '@id': product.iri })}
-                  onAddToCart={() => quickAdd(product)}
                 />
               </View>
             ))}

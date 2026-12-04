@@ -1,9 +1,11 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
+import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { useAuth } from '@/auth/auth-provider';
 import { colors } from '@/theme/colors';
+import { CategoriesDrawer } from '@/view/categories';
 
 import { BrandLogo } from './BrandLogo';
 import { useNotifications } from '@/view/notifications';
@@ -11,10 +13,19 @@ import { useNotifications } from '@/view/notifications';
 export function HomeHeader({ title = 'Accueil' }: { title?: string }) {
   const { authenticated } = useAuth();
   const { unreadCount } = useNotifications();
+  const [categoriesOpen, setCategoriesOpen] = useState(false);
 
   return (
     <View style={styles.row}>
       <View style={styles.left}>
+        <Pressable
+          onPress={() => setCategoriesOpen(true)}
+          hitSlop={8}
+          accessibilityRole="button"
+          accessibilityLabel="Catégories">
+          <Ionicons name="menu" size={26} color={colors.text} />
+        </Pressable>
+        {categoriesOpen ? <CategoriesDrawer onClose={() => setCategoriesOpen(false)} /> : null}
         <BrandLogo size={36} />
         <View>
           <Text style={styles.title}>{title}</Text>

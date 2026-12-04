@@ -10,7 +10,8 @@ type Props = { price?: number; oldPrice?: number; available?: boolean; deal?: Pr
 
 export function ProductPriceCard({ price, oldPrice, available = true, deal, extendedWarranty }: Props) {
   const { format } = useCurrency();
-  const discount = oldPrice && price ? Math.round((1 - price / oldPrice) * 100) : undefined;
+  // The percentage is only shown while a deal is live; a plain price drop shows the old price and the saving only.
+  const discount = deal && oldPrice && price ? Math.round((1 - price / oldPrice) * 100) : undefined;
   // What the struck-through price saves, per unit (the deal or the price drop).
   const saved = oldPrice && price && oldPrice > price ? oldPrice - price : 0;
 
