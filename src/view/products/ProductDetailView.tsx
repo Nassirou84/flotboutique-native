@@ -19,6 +19,7 @@ import { ProductGallery } from './ProductGallery';
 import { ProductHeader } from './ProductHeader';
 import { ProductInfoSections } from './ProductInfoSections';
 import { ProductPriceCard } from './ProductPriceCard';
+import { ProductRelated } from './ProductRelated';
 import { ProductReviews } from './ProductReviews';
 import { ProductSizeSelector } from './ProductSizeSelector';
 import { ProductTopBar } from './ProductTopBar';
@@ -34,7 +35,8 @@ export function ProductDetailView({ product }: { product: Product }) {
   const view = toProductView(product);
 
   const variants = product.actualVariants ?? [];
-  const [variantId, setVariantId] = useState<string | undefined>();
+  // A variant must be picked before adding to the basket; default to the first so most products need no extra tap.
+  const [variantId, setVariantId] = useState<string | undefined>(() => (variants[0] ? variants[0].id ?? variants[0].title : undefined));
   const variant = variants.find((v) => (v.id ?? v.title) === variantId);
   const sizeOptions = getSizeOptions(product);
   const [size, setSize] = useState<string | undefined>();
@@ -52,8 +54,9 @@ export function ProductDetailView({ product }: { product: Product }) {
   }, [productId, productSlug, viewName, viewBrand, viewImage]);
 
   const productPhotos = (product.photos ?? []).map((p) => resolveImage(p.url)).filter((u): u is string => !!u);
-  const variantPhotos = variants.map((v) => resolveImage(v.image)).filter((u): u is string => !!u);
-  const photos = [...new Set([...productPhotos, ...variantPhotos])];
+  // The selected variant's photo takes the first slot instead of being appended; variants aren't listed on their own.
+  const variantImage = resolveImage(variant?.image);
+  const photos = variantImage ? [variantImage, ...productPhotos.filter((url) => url !== variantImage)] : productPhotos;
 
   // The deal price while a deal is live (actualPrice stays the normal price), else the normal price.
   const shown = displayedPrice(product, variant);
@@ -122,7 +125,7 @@ export function ProductDetailView({ product }: { product: Product }) {
         <ProductHeader brand={product.brand} sku={product.uid} title={view.name} rating={reviewAverage} />
         <ProductGallery
           photos={photos}
-          activePhoto={resolveImage(variant?.image)}
+          activePhoto={variantImage}
           favorite={wishlistMember.has(product.id)}
           onToggleFavorite={() => toggleWishlist({ id: product.id, '@id': product['@id'] })}
         />
@@ -147,6 +150,7 @@ export function ProductDetailView({ product }: { product: Product }) {
         {product.showConditionChart === true && view.condition ? <ProductConditionCard condition={view.condition} /> : null}
         <ProductTrustCards acceptReturn={product.acceptReturn} condition={view.condition} extendedWarranty={product.extendedWarranty} />
         <ProductInfoSections product={product} />
+        <ProductRelated productId={product.id} category={product.category?.title} />
         <ProductReviews productUid={product.uid} average={reviewAverage} count={reviewCount} />
       </ScrollView>
       <ProductBottomBar price={price} disabled={unavailable} inBasket={inBasket} adding={adding} onAddToCart={onAddToCart} onBuyNow={buyNow} />

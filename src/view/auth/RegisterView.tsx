@@ -1,9 +1,10 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { useAuth } from '@/auth/auth-provider';
+import { signInWithGoogle } from '@/auth/google-signin';
 import { colors } from '@/theme/colors';
 import { getErrorMessage } from '@/utils/errors';
 import { notifyError } from '@/utils/notify';
@@ -13,8 +14,6 @@ import { AuthField } from './AuthField';
 import { AuthScreen } from './AuthScreen';
 import { isPasswordValid, PasswordStrength } from './PasswordStrength';
 import { useLeaveWhenAuthenticated } from './use-leave-when-authenticated';
-
-const comingSoon = (feature: string) => notifyError(`${feature} sera bientôt disponible.`, 'Bientôt disponible');
 
 function PasswordToggle({ visible, onToggle }: { visible: boolean; onToggle: () => void }) {
   return (
@@ -30,7 +29,7 @@ function PasswordToggle({ visible, onToggle }: { visible: boolean; onToggle: () 
 
 export function RegisterView() {
   useLeaveWhenAuthenticated();
-  const { register } = useAuth();
+  const { register, loginWithGoogle } = useAuth();
 
   const [lastName, setLastName] = useState('');
   const [firstName, setFirstName] = useState('');
@@ -41,6 +40,7 @@ export function RegisterView() {
   const [showConfirm, setShowConfirm] = useState(false);
   const [accepted, setAccepted] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [googleLoading, setGoogleLoading] = useState(false);
 
   const submit = async () => {
     if (!lastName.trim()) {
@@ -74,6 +74,20 @@ export function RegisterView() {
       notifyError(getErrorMessage(error, 'Impossible de créer le compte.'), 'Inscription impossible');
     } finally {
       setSubmitting(false);
+    }
+  };
+
+  const continueWithGoogle = async () => {
+    if (googleLoading) return;
+    setGoogleLoading(true);
+    try {
+      const idToken = await signInWithGoogle();
+      if (!idToken) return; // The user cancelled the account picker.
+      await loginWithGoogle(idToken);
+    } catch (error) {
+      notifyError(getErrorMessage(error, 'Inscription avec Google impossible.'), 'Inscription impossible');
+    } finally {
+      setGoogleLoading(false);
     }
   };
 
@@ -173,9 +187,20 @@ export function RegisterView() {
         <View style={styles.line} />
       </View>
 
-      <Pressable onPress={() => comingSoon('L’inscription avec Google')} style={styles.google} accessibilityRole="button">
-        <Ionicons name="logo-google" size={18} color="#EA4335" />
-        <Text style={styles.googleText}>Google</Text>
+      <Pressable
+        onPress={continueWithGoogle}
+        disabled={googleLoading}
+        style={({ pressed }) => [styles.google, (pressed || googleLoading) && { opacity: 0.85 }]}
+        accessibilityRole="button"
+        accessibilityState={{ busy: googleLoading }}>
+        {googleLoading ? (
+          <ActivityIndicator color={colors.text} />
+        ) : (
+          <>
+            <Ionicons name="logo-google" size={18} color="#EA4335" />
+            <Text style={styles.googleText}>Google</Text>
+          </>
+        )}
       </Pressable>
 
       <View style={styles.signin}>

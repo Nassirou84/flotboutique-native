@@ -1,9 +1,10 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { useAuth } from '@/auth/auth-provider';
+import { signInWithGoogle } from '@/auth/google-signin';
 import { colors } from '@/theme/colors';
 import { getErrorMessage } from '@/utils/errors';
 import { notifyError } from '@/utils/notify';
@@ -15,16 +16,15 @@ import { AuthTerms } from './AuthTerms';
 import { TwoFactorForm } from './TwoFactorForm';
 import { useLeaveWhenAuthenticated } from './use-leave-when-authenticated';
 
-const comingSoon = (feature: string) => notifyError(`${feature} sera bientôt disponible.`, 'Bientôt disponible');
-
 export function LoginView() {
   useLeaveWhenAuthenticated();
-  const { login, is2FaRequired } = useAuth();
+  const { login, loginWithGoogle, is2FaRequired } = useAuth();
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [googleLoading, setGoogleLoading] = useState(false);
   // Set once the server asked for a 2FA code, so the code step knows which account it is for.
   const [pending2FaEmail, setPending2FaEmail] = useState('');
 
@@ -42,6 +42,20 @@ export function LoginView() {
       notifyError(getErrorMessage(error, 'Adresse email ou mot de passe incorrect.'), 'Connexion impossible');
     } finally {
       setSubmitting(false);
+    }
+  };
+
+  const continueWithGoogle = async () => {
+    if (googleLoading) return;
+    setGoogleLoading(true);
+    try {
+      const idToken = await signInWithGoogle();
+      if (!idToken) return; // The user cancelled the account picker.
+      await loginWithGoogle(idToken);
+    } catch (error) {
+      notifyError(getErrorMessage(error, 'Connexion avec Google impossible.'), 'Connexion impossible');
+    } finally {
+      setGoogleLoading(false);
     }
   };
 
@@ -100,11 +114,19 @@ export function LoginView() {
       </View>
 
       <Pressable
-        onPress={() => comingSoon('La connexion avec Google')}
-        style={styles.google}
-        accessibilityRole="button">
-        <Ionicons name="logo-google" size={18} color="#EA4335" />
-        <Text style={styles.googleText}>Continuer avec Google</Text>
+        onPress={continueWithGoogle}
+        disabled={googleLoading}
+        style={({ pressed }) => [styles.google, (pressed || googleLoading) && { opacity: 0.85 }]}
+        accessibilityRole="button"
+        accessibilityState={{ busy: googleLoading }}>
+        {googleLoading ? (
+          <ActivityIndicator color={colors.text} />
+        ) : (
+          <>
+            <Ionicons name="logo-google" size={18} color="#EA4335" />
+            <Text style={styles.googleText}>Continuer avec Google</Text>
+          </>
+        )}
       </Pressable>
 
       <View style={styles.signup}>

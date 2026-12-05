@@ -10,8 +10,18 @@ export type MenuItem = {
   /** Short status shown on the right, before the chevron. */
   value?: string;
   valueTone?: 'good' | 'muted';
-  /** Route to open; the row falls back to the "coming soon" notice when it is missing. */
-  href?: '/mot-de-passe-oublie' | '/modifier-telephone' | '/adresses' | '/modifier-mot-de-passe' | '/double-authentification' | '/appareils-de-confiance' | '/moyens-de-paiement';
+  /** Route to open; the row falls back to the "coming soon" notice when neither this nor `url` is set. */
+  href?:
+    | '/mot-de-passe-oublie'
+    | '/modifier-telephone'
+    | '/adresses'
+    | '/modifier-mot-de-passe'
+    | '/double-authentification'
+    | '/appareils-de-confiance'
+    | '/moyens-de-paiement'
+    | '/nous-contacter';
+  /** Path on the storefront (WEB_URL) to open in the browser, e.g. '/warranty'. Takes priority over `href`. */
+  url?: string;
 };
 
 export type MenuSection = { key: string; title: string; items: MenuItem[] };
@@ -88,9 +98,19 @@ export const buildMenu = (user: User): MenuSection[] => {
       key: 'help',
       title: 'Aide',
       items: [
-        { key: 'faq', icon: 'help-circle-outline', label: 'Centre d’aide' },
-        { key: 'contact', icon: 'headset-outline', label: 'Contacter le support' },
-        { key: 'legal', icon: 'document-text-outline', label: 'Conditions & confidentialité' },
+        { key: 'faq', icon: 'help-circle-outline', label: 'Centre d’aide', url: '/faqs' },
+        { key: 'contact', icon: 'headset-outline', label: 'Contacter le support', href: '/nous-contacter' },
+        { key: 'legal', icon: 'document-text-outline', label: 'Conditions & confidentialité', url: '/faqs' },
+      ],
+    },
+    {
+      key: 'about',
+      title: 'À propos',
+      items: [
+        { key: 'warranty', icon: 'shield-checkmark-outline', label: 'Garantie Flot Care', url: '/warranty' },
+        { key: 'states-guide', icon: 'layers-outline', label: 'Guide des 3 états', url: '/states-guide' },
+        { key: 'control-process', icon: 'checkmark-done-circle-outline', label: 'Contrôle en 45 points', url: '/control-process' },
+        { key: 'about-us', icon: 'information-circle-outline', label: 'Qui sommes-nous', url: '/about' },
       ],
     },
   ];

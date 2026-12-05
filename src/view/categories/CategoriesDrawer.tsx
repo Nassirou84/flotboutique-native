@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import { router } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Animated,
@@ -16,12 +17,14 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useGetCategories } from '@/api/categories/categories';
 import { SkeletonBlock } from '@/components/Skeleton';
+import type { Category } from '@/types/category';
 import { colors } from '@/theme/colors';
 import { countMap } from '@/view/home/discover/facets';
 import { openCatalogue } from '@/view/home/discover/open-catalogue';
 import { useOverviewFacets } from '@/view/home/discover/use-discover';
 
 import { CategoryRow } from './CategoryRow';
+import { CategorySubPane } from './CategorySubPane';
 
 const DURATION = 220;
 const SWIPE_CLOSE = 70;
@@ -34,6 +37,9 @@ export function CategoriesDrawer({ onClose }: Props) {
   const insets = useSafeAreaInsets();
   const panelWidth = Math.min(360, Math.round(width * 0.86));
   const [progress] = useState(() => new Animated.Value(0)); // 0 closed, 1 open
+  // 0: the list of categories, 1: the subcategories of `picked` (the list slid to the left).
+  const [level] = useState(() => new Animated.Value(0));
+  const [picked, setPicked] = useState<Category | null>(null);
 
   const { data: categories, isLoading } = useGetCategories();
   const overview = useOverviewFacets();
@@ -57,10 +63,28 @@ export function CategoriesDrawer({ onClose }: Props) {
     [onClose, progress],
   );
 
+  const openSub = (category: Category) => {
+    setPicked(category);
+    Animated.timing(level, { toValue: 1, duration: DURATION, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
+  };
+
+  const back = () => {
+    Animated.timing(level, { toValue: 0, duration: DURATION, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start(
+      ({ finished }) => {
+        if (finished) setPicked(null);
+      },
+    );
+  };
+
+  const subsOf = (category: Category) =>
+    (category.subcategories ?? [])
+      .filter((s) => !counted || (subCounts.get(s.title) ?? 0) > 0)
+      .map((s) => ({ title: s.title, count: counted ? subCounts.get(s.title) : undefined }));
+
   const pan = useMemo(
     () =>
       PanResponder.create({
-        onMoveShouldSetPanResponder: (_, g) => g.dx < -10 && Math.abs(g.dx) > Math.abs(g.dy) * 1.5,
+        onMoveShouldSetPanResponder: (_, g) => picked === null && g.dx < -10 && Math.abs(g.dx) > Math.abs(g.dy) * 1.5,
         onPanResponderMove: (_, g) => progress.setValue(Math.max(0, 1 + g.dx / panelWidth)),
         onPanResponderRelease: (_, g) => {
           if (g.dx < -SWIPE_CLOSE || g.vx < -0.5) dismiss();
@@ -68,7 +92,7 @@ export function CategoriesDrawer({ onClose }: Props) {
         },
         onPanResponderTerminate: () => Animated.timing(progress, { toValue: 1, duration: 120, useNativeDriver: true }).start(),
       }),
-    [dismiss, panelWidth, progress],
+    [dismiss, panelWidth, progress, picked],
   );
 
   const shown = (categories ?? []).filter((c) => !counted || (categoryCounts.get(c.title) ?? 0) > 0);
@@ -89,46 +113,108 @@ export function CategoriesDrawer({ onClose }: Props) {
               transform: [{ translateX: progress.interpolate({ inputRange: [0, 1], outputRange: [-panelWidth, 0] }) }],
             },
           ]}>
-          <View style={styles.header}>
-            <Text style={styles.heading}>Catégories</Text>
-            <Pressable onPress={() => dismiss()} hitSlop={8} accessibilityRole="button" accessibilityLabel="Fermer">
-              <Ionicons name="close" size={24} color={colors.text} />
-            </Pressable>
-          </View>
-
-          <ScrollView contentContainerStyle={[styles.list, { paddingBottom: insets.bottom + 16 }]} showsVerticalScrollIndicator={false}>
-            <Pressable
-              onPress={() => dismiss(() => openCatalogue())}
-              style={({ pressed }) => [styles.all, pressed && styles.allPressed]}
-              accessibilityRole="button">
-              <Ionicons name="apps-outline" size={18} color={colors.primary} />
-              <Text style={styles.allText}>Tous les produits</Text>
-              <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
-            </Pressable>
-
-            {isLoading || (overview.isLoading && !counted) ? (
-              <View style={styles.skeletons}>
-                {[0, 1, 2, 3, 4].map((i) => (
-                  <SkeletonBlock key={i} height={48} radius={12} />
-                ))}
+          <Animated.View
+            style={[
+              styles.slider,
+              { width: panelWidth * 2, transform: [{ translateX: level.interpolate({ inputRange: [0, 1], outputRange: [0, -panelWidth] }) }] },
+            ]}>
+            <View style={{ width: panelWidth }}>
+              <View style={styles.header}>
+                <Text style={styles.heading}>Parcourir</Text>
+                <Pressable onPress={() => dismiss()} hitSlop={8} accessibilityRole="button" accessibilityLabel="Fermer">
+                  <Ionicons name="close" size={24} color={colors.text} />
+                </Pressable>
               </View>
-            ) : (
-              shown.map((category) => (
-                <CategoryRow
-                  key={category.id}
-                  title={category.title}
-                  count={counted ? categoryCounts.get(category.title) : undefined}
-                  subcategories={(category.subcategories ?? [])
-                    .filter((s) => !counted || (subCounts.get(s.title) ?? 0) > 0)
-                    .map((s) => ({ title: s.title, count: counted ? subCounts.get(s.title) : undefined }))}
-                  onPressCategory={() => dismiss(() => openCatalogue({ terms: { category: [category.title] } }))}
+
+              <ScrollView contentContainerStyle={[styles.list, { paddingBottom: insets.bottom + 16 }]} showsVerticalScrollIndicator={false}>
+                <Pressable
+                  onPress={() => dismiss(() => openCatalogue())}
+                  style={({ pressed }) => [styles.all, pressed && styles.allPressed]}
+                  accessibilityRole="button">
+                  <View style={styles.allIcon}>
+                    <Ionicons name="apps-outline" size={18} color={colors.primary} />
+                  </View>
+                  <Text style={styles.allText}>Tous les produits</Text>
+                  <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
+                </Pressable>
+
+                <Pressable
+                  onPress={() => dismiss(() => router.push('/collections'))}
+                  style={({ pressed }) => [styles.all, pressed && styles.allPressed]}
+                  accessibilityRole="button">
+                  <View style={styles.allIcon}>
+                    <Ionicons name="albums-outline" size={18} color={colors.primary} />
+                  </View>
+                  <Text style={styles.allText}>Collections</Text>
+                  <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
+                </Pressable>
+
+                <Pressable
+                  onPress={() => dismiss(() => router.push('/offres'))}
+                  style={({ pressed }) => [styles.all, pressed && styles.allPressed]}
+                  accessibilityRole="button">
+                  <View style={styles.allIcon}>
+                    <Ionicons name="pricetag-outline" size={18} color={colors.primary} />
+                  </View>
+                  <Text style={styles.allText}>Offres</Text>
+                  <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
+                </Pressable>
+
+                <Pressable
+                  onPress={() => dismiss(() => router.push('/demande-d-achat'))}
+                  style={({ pressed }) => [styles.all, pressed && styles.allPressed]}
+                  accessibilityRole="button">
+                  <View style={styles.allIcon}>
+                    <Ionicons name="bag-add-outline" size={18} color={colors.primary} />
+                  </View>
+                  <Text style={styles.allText}>Demande d&apos;achat</Text>
+                  <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
+                </Pressable>
+
+                <View style={styles.section}>
+                  <Text style={styles.sectionTitle}>Catégories</Text>
+
+                  {isLoading || (overview.isLoading && !counted) ? (
+                    <View style={styles.skeletons}>
+                      {[0, 1, 2, 3, 4].map((i) => (
+                        <SkeletonBlock key={i} height={48} radius={12} />
+                      ))}
+                    </View>
+                  ) : (
+                    shown.map((category) => (
+                      <CategoryRow
+                        key={category.id}
+                        title={category.title}
+                        count={counted ? categoryCounts.get(category.title) : undefined}
+                        hasSubcategories={subsOf(category).length > 0}
+                        onPress={() =>
+                          subsOf(category).length > 0
+                            ? openSub(category)
+                            : dismiss(() => openCatalogue({ terms: { category: [category.title] } }))
+                        }
+                      />
+                    ))
+                  )}
+                </View>
+              </ScrollView>
+            </View>
+            <View style={{ width: panelWidth }}>
+              {picked ? (
+                <CategorySubPane
+                  title={picked.title}
+                  count={counted ? categoryCounts.get(picked.title) : undefined}
+                  subcategories={subsOf(picked)}
+                  bottomInset={insets.bottom}
+                  onBack={back}
+                  onClose={() => dismiss()}
+                  onSeeAll={() => dismiss(() => openCatalogue({ terms: { category: [picked.title] } }))}
                   onPressSubcategory={(sub) =>
-                    dismiss(() => openCatalogue({ terms: { category: [category.title], subcategory: [sub] } }))
+                    dismiss(() => openCatalogue({ terms: { category: [picked.title], subcategory: [sub] } }))
                   }
                 />
-              ))
-            )}
-          </ScrollView>
+              ) : null}
+            </View>
+          </Animated.View>
         </Animated.View>
       </View>
     </Modal>
@@ -145,6 +231,7 @@ const styles = StyleSheet.create({
     borderBottomRightRadius: 20,
     overflow: 'hidden',
   },
+  slider: { flex: 1, flexDirection: 'row' },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -156,8 +243,29 @@ const styles = StyleSheet.create({
   },
   heading: { fontSize: 20, fontWeight: '800', color: colors.text },
   list: { paddingTop: 8 },
-  all: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 14, paddingHorizontal: 16 },
+  all: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, paddingHorizontal: 16 },
   allPressed: { backgroundColor: colors.primarySoft },
-  allText: { flex: 1, fontSize: 14.5, fontWeight: '700', color: colors.primary },
+  allIcon: {
+    width: 36,
+    height: 36,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  allText: { flex: 1, fontSize: 14.5, fontWeight: '700', color: colors.text },
+  section: {
+    marginTop: 12,
+    paddingTop: 12,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: colors.border,
+  },
+  sectionTitle: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: colors.textMuted,
+    textTransform: 'uppercase',
+    letterSpacing: 0.4,
+    paddingHorizontal: 16,
+    marginBottom: 6,
+  },
   skeletons: { gap: 8, paddingHorizontal: 16 },
 });

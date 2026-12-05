@@ -50,7 +50,9 @@ export function CatalogueStickyHeader({
     Animated.timing(progress, {
       toValue: visible ? 1 : 0,
       duration: 200,
-      useNativeDriver: true,
+      // Not native-driven: the related searches are a horizontal ScrollView (JS-driven scroll), and animating this
+      // bar's slide-in on the UI thread while that scroll is live raced the two on iOS, leaving the bar blurry.
+      useNativeDriver: false,
     }).start();
   }, [progress, visible]);
 

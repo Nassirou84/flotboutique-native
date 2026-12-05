@@ -2,8 +2,9 @@ import { useLocalSearchParams } from 'expo-router';
 import { useEffect } from 'react';
 
 import { trackDealClick, useDeal } from '@/api/catalog/collections';
-import { CampaignBanner } from '@/components/CampaignBanner';
 import { ProductGridScreen } from '@/components/ProductGridScreen';
+
+import { DealOfferBanner } from './DealOfferBanner';
 
 export function DealView() {
   const { slug = '' } = useLocalSearchParams<{ slug: string }>();
@@ -18,11 +19,7 @@ export function DealView() {
       title={deal?.title ?? 'Offre'}
       filters={{ onDeal: true, deal: slug, sort: 'relevance' }}
       emptyText={!isLoading && deal === null ? 'Cette offre est terminée.' : 'Aucun produit dans cette offre pour le moment.'}
-      header={
-        deal ? (
-          <CampaignBanner title={deal.title} description={deal.description} imageUrl={deal.imageUrl} color={deal.color} endsAt={deal.endsAt} count={deal.productCount} />
-        ) : null
-      }
+      header={deal ? <DealOfferBanner deal={deal} /> : null}
     />
   );
 }

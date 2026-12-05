@@ -10,7 +10,7 @@ import { CategoriesDrawer } from '@/view/categories';
 import { BrandLogo } from './BrandLogo';
 import { useNotifications } from '@/view/notifications';
 
-export function HomeHeader({ title = 'Accueil' }: { title?: string }) {
+export function HomeHeader() {
   const { authenticated } = useAuth();
   const { unreadCount } = useNotifications();
   const [categoriesOpen, setCategoriesOpen] = useState(false);
@@ -27,10 +27,7 @@ export function HomeHeader({ title = 'Accueil' }: { title?: string }) {
         </Pressable>
         {categoriesOpen ? <CategoriesDrawer onClose={() => setCategoriesOpen(false)} /> : null}
         <BrandLogo size={36} />
-        <View>
-          <Text style={styles.title}>{title}</Text>
-          <Text style={styles.subtitle}>Abidjan, CI</Text>
-        </View>
+        <Text style={styles.subtitle}>{'Livre uniquement\nAbidjan, CI'}</Text>
       </View>
       <View style={styles.right}>
         <Pressable
@@ -60,8 +57,7 @@ export function HomeHeader({ title = 'Accueil' }: { title?: string }) {
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   left: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  title: { fontSize: 15, fontWeight: '700', color: colors.text },
-  subtitle: { fontSize: 12.5, color: colors.textMuted },
+  subtitle: { fontSize: 12.5, lineHeight: 15.5, fontWeight: '700', color: colors.textMuted },
   right: { flexDirection: 'row', alignItems: 'center', gap: 16 },
   badge: {
     position: 'absolute',

@@ -1,7 +1,7 @@
 export const formatPrice = (n: number) => n.toString().replace(/\B(?=(\d{3})+(?!\d))/g, '\u00A0');
 
 const DAY_MS = 24 * 60 * 60 * 1000;
-const DATE_FORMAT = new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
+const DATE_FORMAT = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'long' });
 
 const capitalize = (s: string) => s.replace(/(^|\s)(\S)/g, (_, space, c) => space + c.toUpperCase());
 

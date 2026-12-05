@@ -10,7 +10,6 @@ import { usePullToRefresh } from '@/hooks/use-pull-to-refresh';
 import { colors } from '@/theme/colors';
 
 import {
-  DiscoverBrands,
   DiscoverProductRow,
   GiftIdeas,
   WaysToShop,
@@ -60,6 +59,9 @@ export function HomeView() {
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
+      <View style={styles.stickyHeader}>
+        <HomeHeader />
+      </View>
       <ScrollView
         contentContainerStyle={styles.content}
         keyboardShouldPersistTaps="handled"
@@ -67,9 +69,6 @@ export function HomeView() {
         refreshControl={
           <RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.primary} colors={[colors.primary]} />
         }>
-        <View style={styles.pad}>
-          <HomeHeader />
-        </View>
         <HomeSearchBox onOpenSearch={() => goToSearch()} onOpenFilters={() => goToFilters()} />
         <HomeHero deals={allDeals} />
 
@@ -118,12 +117,6 @@ export function HomeView() {
           </HomeSection>
         ) : null}
 
-        {facets.some((f) => f.name === 'brand') ? (
-          <HomeSection title="Marques" subtitle="Achetez une marque en qui vous avez confiance.">
-            <DiscoverBrands facets={facets} />
-          </HomeSection>
-        ) : null}
-
         {sellerChoice.isLoading || sellerChoice.data?.length ? (
           <HomeSection
             title="Coups de cœur"
@@ -143,6 +136,13 @@ export function HomeView() {
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.background },
+  stickyHeader: {
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    backgroundColor: colors.background,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: colors.border,
+  },
   content: { paddingTop: 8, paddingBottom: 28, gap: 26 },
   pad: { paddingHorizontal: 16 },
   collections: { gap: 20 },

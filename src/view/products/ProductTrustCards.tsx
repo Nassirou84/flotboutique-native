@@ -62,7 +62,7 @@ export function ProductTrustCards({ acceptReturn, condition, extendedWarranty }:
       {items.map((t) => (
         <View key={t.title} style={styles.card}>
           <View style={[styles.icon, { backgroundColor: t.bg }]}>
-            <Ionicons name={t.icon} size={22} color="#fff" />
+            <Ionicons name={t.icon} size={18} color="#fff" />
           </View>
           <View style={styles.textCol}>
             <Text style={styles.title}>{t.title}</Text>
@@ -84,10 +84,10 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     backgroundColor: colors.primarySoft,
   },
-  icon: { width: 48, height: 48, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
+  icon: { width: 38, height: 38, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
   textCol: { flex: 1 },
-  title: { fontSize: 18, fontWeight: '600', color: colors.text },
-  text: { fontSize: 14, color: colors.textMuted, marginTop: 2, lineHeight: 20 },
+  title: { fontSize: 14.5, fontWeight: '600', color: colors.text },
+  text: { fontSize: 12.5, color: colors.textMuted, marginTop: 2, lineHeight: 17 },
   date: { fontWeight: '700', color: colors.text },
   link: { fontWeight: '700', color: colors.primary, textDecorationLine: 'underline' },
 });

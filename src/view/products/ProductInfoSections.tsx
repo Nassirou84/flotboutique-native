@@ -4,11 +4,9 @@ import { colors } from '@/theme/colors';
 import type { Product } from '@/types/product';
 
 import { ProductAccordion } from './ProductAccordion';
-import { Rating } from './Rating';
 
 export function ProductInfoSections({ product }: { product: Product }) {
   const details = (product.details ?? []).filter((d) => d.name && d.value);
-  const rating = product.overallRating ?? 0;
 
   return (
     <View style={styles.wrap}>
@@ -34,16 +32,6 @@ export function ProductInfoSections({ product }: { product: Product }) {
           ))}
         </ProductAccordion>
       ) : null}
-      <ProductAccordion icon="chatbubble-ellipses-outline" title="Avis clients">
-        <Rating value={rating} />
-        {product.customerSays ? (
-          <Text style={styles.body}>{product.customerSays}</Text>
-        ) : (
-          <Text style={[styles.body, styles.placeholder]}>
-            Aucun avis pour le moment. Les avis des clients s’afficheront ici.
-          </Text>
-        )}
-      </ProductAccordion>
     </View>
   );
 }
@@ -52,7 +40,6 @@ const styles = StyleSheet.create({
   wrap: { paddingHorizontal: 16, gap: 12 },
   body: { fontSize: 14, lineHeight: 21, color: colors.text },
   note: { fontSize: 12, lineHeight: 17, fontStyle: 'italic', color: colors.textMuted, marginTop: 4 },
-  placeholder: { fontStyle: 'italic', color: colors.textMuted },
   bulletRow: { flexDirection: 'row', gap: 8 },
   bullet: { fontSize: 14, color: colors.primary },
   bulletText: { flex: 1 },
