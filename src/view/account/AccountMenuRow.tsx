@@ -1,7 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { WEB_URL } from '@/config';
 import { colors } from '@/theme/colors';
 import { comingSoon } from '@/view/orders/constants';
 
@@ -10,7 +11,11 @@ import type { MenuItem } from './constants';
 type Props = { item: MenuItem; last: boolean };
 
 export function AccountMenuRow({ item, last }: Props) {
-  const open = () => (item.href ? router.navigate(item.href) : comingSoon(item.label));
+  const open = () => {
+    if (item.url) return Linking.openURL(`${WEB_URL}${item.url}`).catch(() => {});
+    if (item.href) return router.navigate(item.href);
+    return comingSoon(item.label);
+  };
 
   return (
     <Pressable
@@ -34,7 +39,7 @@ export function AccountMenuRow({ item, last }: Props) {
       {item.value ? (
         <Text style={[styles.value, item.valueTone === 'good' && styles.valueGood]}>{item.value}</Text>
       ) : null}
-      <Ionicons name="chevron-forward" size={18} color={colors.strike} />
+      <Ionicons name={item.url ? 'open-outline' : 'chevron-forward'} size={18} color={colors.strike} />
     </Pressable>
   );
 }

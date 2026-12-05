@@ -4,8 +4,6 @@ import { useIsFocused } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { FlatList, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
-import { colors } from '@/theme/colors';
-
 import { DealCountdown } from './DealCountdown';
 
 export type HeroSlide = {
@@ -63,8 +61,9 @@ export function HeroCarousel({ slides }: { slides: HeroSlide[] }) {
           <View style={[styles.slide, { width: slideWidth }, item.color ? { backgroundColor: item.color } : null]}>
             {item.image ? <Image source={{ uri: item.image }} style={StyleSheet.absoluteFill} contentFit="cover" /> : null}
             {item.image || !item.color ? <View style={[StyleSheet.absoluteFill, styles.overlay]} /> : null}
+            <View style={styles.glow} pointerEvents="none" />
             <View style={styles.badge}>
-              <Ionicons name="flame" size={12} color="#FDBA74" />
+              <Ionicons name="flame" size={12} color="#fff" />
               <Text style={styles.badgeText}>{item.badge}</Text>
             </View>
             <Text style={styles.title} numberOfLines={1}>
@@ -97,6 +96,10 @@ const styles = StyleSheet.create({
   wrap: { height: HEIGHT, borderRadius: 18, overflow: 'hidden', backgroundColor: '#0B1220' },
   slide: { height: HEIGHT, padding: 16, justifyContent: 'flex-end', backgroundColor: '#0F1B33' },
   overlay: { backgroundColor: 'rgba(8,14,28,0.55)' },
+  glow: {
+    ...StyleSheet.absoluteFill,
+    experimental_backgroundImage: 'radial-gradient(circle at 88% 4%, rgba(255,106,61,0.55) 0%, transparent 55%)',
+  },
   badge: {
     position: 'absolute',
     top: 16,
@@ -107,7 +110,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: 6,
-    backgroundColor: colors.orange,
+    experimental_backgroundImage: 'linear-gradient(120deg, #FF6A3D 0%, #FFB020 100%)',
   },
   badgeText: { color: '#fff', fontSize: 11.5, fontWeight: '800', letterSpacing: 0.3 },
   title: { color: '#fff', fontSize: 24, fontWeight: '800', letterSpacing: -0.3 },

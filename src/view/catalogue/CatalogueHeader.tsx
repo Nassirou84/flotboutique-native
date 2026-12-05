@@ -29,7 +29,7 @@ export function CatalogueHeader(props: Props) {
   return (
     <View style={styles.header}>
       <View style={styles.pad}>
-        <HomeHeader title="Catalogue" />
+        <HomeHeader />
       </View>
       <View style={styles.pad}>
         <SearchBar

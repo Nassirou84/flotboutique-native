@@ -5,12 +5,11 @@ import { colors } from '@/theme/colors';
 
 type Props = { count: number; onClear?: () => void };
 
-/** Same look as the favourites header: an icon, the title and a pill with how many articles it holds. */
+/** Same look as the favourites header: the title and a pill with how many articles it holds. */
 export function BasketHeader({ count, onClear }: Props) {
   return (
     <View style={styles.row}>
-      <Ionicons name="bag" size={20} color={colors.primary} />
-      <Text style={styles.title}>Panier</Text>
+      <Text style={styles.title}>Mon panier</Text>
       {count > 0 ? (
         <View style={styles.count}>
           <Text style={styles.countText}>
@@ -43,7 +42,7 @@ const styles = StyleSheet.create({
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: colors.border,
   },
-  title: { fontSize: 18, fontWeight: '700', color: colors.text },
+  title: { flexShrink: 1, fontSize: 20, fontWeight: '700', color: colors.text },
   count: { paddingHorizontal: 10, paddingVertical: 2, borderRadius: 999, backgroundColor: colors.primarySoft },
   countText: { fontSize: 12, fontWeight: '600', color: colors.primary },
   clear: { width: 44, height: 44, marginLeft: 'auto', marginRight: -8, alignItems: 'center', justifyContent: 'center' },

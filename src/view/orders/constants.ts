@@ -68,6 +68,8 @@ export const STATUS_LABELS: Record<string, string> = {
 
 export const PAYMENT_STATUS_LABELS: Record<string, string> = {
   pending: 'En attente',
+  // The Paystack flow records 'success' on the payment; 'completed' is kept for older orders.
+  success: 'Payé',
   completed: 'Payé',
   failed: 'Échoué',
   refunded: 'Remboursé',

@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useSearchFacets, type SearchFilter } from '@/api/product/products';
 import { useDebouncedValue } from '@/hooks/use-debounced-value';
@@ -35,6 +35,7 @@ export function CatalogueFiltersView() {
   const query = q?.trim() ?? '';
   const tag = isTag(tagParam) ? tagParam : 'all';
   const { currency } = useCurrency();
+  const insets = useSafeAreaInsets();
 
   // Edit a copy: the catalogue only changes on apply; leaving the page discards it.
   const [draft, setDraft] = useState(() => getFiltersState().filters);
@@ -137,7 +138,7 @@ export function CatalogueFiltersView() {
           )}
         </ScrollView>
 
-        <View style={styles.footer}>
+        <View style={[styles.footer, Platform.OS === 'android' && { paddingBottom: insets.bottom + 16 }]}>
           <Pressable onPress={apply} style={({ pressed }) => [styles.apply, pressed && { opacity: 0.85 }]} accessibilityRole="button">
             {isFetching && !fallback ? <ActivityIndicator color={colors.surface} size="small" /> : null}
             <Text style={styles.applyText}>{applyLabel}</Text>

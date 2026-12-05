@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { ActivityIndicator, FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
+import { FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { usePullToRefresh } from '@/hooks/use-pull-to-refresh';
@@ -12,6 +12,7 @@ import { OrderHistoryCard } from './OrderHistoryCard';
 import { OrdersEmpty } from './OrdersEmpty';
 import { OrdersHeader } from './OrdersHeader';
 import { OrdersSearchBar } from './OrdersSearchBar';
+import { OrdersSkeleton } from './OrdersSkeleton';
 import { OrdersSupportCard } from './OrdersSupportCard';
 import { OrdersTabs } from './OrdersTabs';
 import { useOrders } from './use-orders';
@@ -35,7 +36,7 @@ export function OrdersView() {
       <OrdersTabs active={o.tab} onChange={o.setTab} counts={o.counts} />
 
       {o.isLoading ? (
-        <ActivityIndicator color={colors.primary} style={styles.loading} />
+        <OrdersSkeleton />
       ) : o.isError ? (
         <View style={styles.error}>
           <Text style={styles.errorText}>Impossible de charger vos commandes.</Text>
@@ -66,11 +67,11 @@ export function OrdersView() {
           onEndReached={() => {
             if (o.hasNextPage && !o.isFetchingNextPage) o.fetchNextPage();
           }}
-          onEndReachedThreshold={0.4}
+          onEndReachedThreshold={2.5}
           ListEmptyComponent={<OrdersEmpty filtered={o.tab !== 'all' || o.query.trim() !== ''} />}
           ListFooterComponent={
             <View style={styles.footer}>
-              {o.isFetchingNextPage ? <ActivityIndicator color={colors.primary} /> : null}
+              {o.isFetchingNextPage ? <OrdersSkeleton count={2} /> : null}
               <OrdersSupportCard />
             </View>
           }
@@ -86,7 +87,6 @@ const styles = StyleSheet.create({
   content: { paddingBottom: 32, flexGrow: 1 },
   separator: { height: 12 },
   footer: { gap: 12, paddingTop: 12 },
-  loading: { marginTop: 48 },
   error: { alignItems: 'center', gap: 12, padding: 32 },
   errorText: { color: colors.textMuted, textAlign: 'center' },
   retry: { height: 44, paddingHorizontal: 20, borderRadius: 8, backgroundColor: colors.primary, justifyContent: 'center' },

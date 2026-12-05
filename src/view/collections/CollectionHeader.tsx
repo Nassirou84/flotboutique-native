@@ -1,3 +1,4 @@
+import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { StyleSheet, Text, View } from 'react-native';
 
@@ -5,11 +6,18 @@ import type { CollectionSummary } from '@/api/catalog/collections';
 import { resolveImage } from '@/data/products';
 import { colors } from '@/theme/colors';
 
-/** Top of a collection screen: its icon, name, product count and full description, on its color. */
+/** Top of a collection screen: its icon, name, product count and full description, on its own curated color. */
 export function CollectionHeader({ collection }: { collection: CollectionSummary }) {
   const icon = resolveImage(collection.imageUrl ?? undefined);
   return (
     <View style={[styles.header, { backgroundColor: collection.color || colors.primary }]}>
+      <View style={styles.glow} pointerEvents="none" />
+
+      <View style={styles.badge}>
+        <Ionicons name="sparkles" size={13} color="#2E1F4D" />
+        <Text style={styles.badgeText}>Sélection Flot</Text>
+      </View>
+
       <View style={styles.top}>
         {icon ? (
           <View style={styles.icon}>
@@ -29,7 +37,22 @@ export function CollectionHeader({ collection }: { collection: CollectionSummary
 }
 
 const styles = StyleSheet.create({
-  header: { gap: 12, marginHorizontal: 12, marginVertical: 8, padding: 16, borderRadius: 16 },
+  header: { gap: 12, margin: 12, padding: 18, borderRadius: 18, overflow: 'hidden' },
+  glow: {
+    ...StyleSheet.absoluteFill,
+    experimental_backgroundImage: 'radial-gradient(circle at 92% -8%, rgba(212,175,106,0.4) 0%, transparent 55%)',
+  },
+  badge: {
+    alignSelf: 'flex-start',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 8,
+    backgroundColor: '#F0D9A8',
+  },
+  badgeText: { color: '#2E1F4D', fontSize: 11.5, fontWeight: '800' },
   top: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   icon: {
     width: 56,

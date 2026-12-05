@@ -59,6 +59,18 @@
         {
           "locationWhenInUsePermission": "Flot Boutique utilise votre position pour remplir votre adresse de livraison."
         }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Flot Boutique accède à vos photos pour joindre des images à votre demande d'achat."
+        }
+      ],
+      [
+        "@react-native-google-signin/google-signin",
+        {
+          "iosUrlScheme": "com.googleusercontent.apps.376640118522-p2pc38d16ef8s09egan5j4g7c4und7b0"
+        }
       ]
     ],
     "scheme": "flotboutique",

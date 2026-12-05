@@ -6,7 +6,8 @@ import { PAYMENT_STATUS_LABELS } from '../constants';
 import { DetailCard, DetailRow } from './DetailCard';
 
 export function OrderPaymentCard({ payment }: { payment: OrderReceipt['order']['payment'] }) {
-  const completed = payment.status === 'completed';
+  // The Paystack flow records 'success' on the payment; 'completed' is kept for older orders.
+  const completed = payment.status === 'success' || payment.status === 'completed';
 
   return (
     <DetailCard title="Paiement">

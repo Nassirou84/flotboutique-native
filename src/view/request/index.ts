@@ -1,0 +1,1 @@
+export { ShoppingRequestView } from './ShoppingRequestView';
