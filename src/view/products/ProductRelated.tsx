@@ -20,7 +20,10 @@ export function ProductRelated({ productId, category }: { productId: number; cat
   return (
     <View style={styles.wrap}>
       <Text style={styles.title}>Produits similaires</Text>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.list}>
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={styles.list}>
         {isLoading && products.length === 0
           ? [0, 1, 2].map((i) => (
               <SkeletonPulse key={i} style={styles.skeleton}>

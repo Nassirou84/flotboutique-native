@@ -22,6 +22,10 @@ export const FLOT_CARE: Partial<Record<Condition, string>> = {
 export const warrantyLabel = (product: ProductView) =>
   product.extendedWarranty ? ((product.condition && FLOT_CARE[product.condition]) ?? 'Garantie Flot Care') : null;
 
+/** "3 variantes disponibles", null when the product has none. */
+export const variantLabel = (product: ProductView) =>
+  product.variantCount ? `${product.variantCount} variante${product.variantCount > 1 ? 's' : ''} disponible${product.variantCount > 1 ? 's' : ''}` : null;
+
 const DAY_MS = 24 * 60 * 60 * 1000;
 const SHORT_DATE = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'short' });
 export const RATING = new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });

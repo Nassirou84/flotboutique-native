@@ -74,7 +74,11 @@ const orderNotifications = (orders: Order[]): Omit<AppNotification, 'unread'>[] 
       chips: active && eta ? [{ icon: 'time-outline' as const, label: 'Livraison estimée :', value: eta }] : undefined,
       action: {
         label: 'Voir la commande',
-        onPress: () => router.push({ pathname: '/commande/[id]', params: { id: String(order.id) } }),
+        onPress: () =>
+          router.push({
+            pathname: '/commande/[id]',
+            params: { id: String(order.id), uid: order.uid, createdAt: order.createdAt, status: order.status },
+          }),
       },
     };
   });

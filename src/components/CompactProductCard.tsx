@@ -7,7 +7,7 @@ import { CONDITION_LABELS, type ProductView } from '@/data/products';
 import { useCurrency } from '@/providers/currency-provider';
 import { colors } from '@/theme/colors';
 
-import { CONDITION_BADGE, COUNT, RATING, Stars, deliveryLabel, warrantyLabel } from './product-info';
+import { CONDITION_BADGE, COUNT, RATING, Stars, deliveryLabel, variantLabel, warrantyLabel } from './product-info';
 
 type Props = {
   product: ProductView;
@@ -21,12 +21,18 @@ export function CompactProductCard({ product, favorite, onToggleFavorite }: Prop
   const condition = product.condition ? CONDITION_BADGE[product.condition] : undefined;
   const onDeal = product.dealPercent != null;
   const warranty = warrantyLabel(product);
+  const variants = variantLabel(product);
 
   return (
     <Pressable
       style={styles.card}
       disabled={!product.slug}
-      onPress={() => router.push({ pathname: '/product/[slug]', params: { slug: product.slug! } })}
+      onPress={() =>
+        router.push({
+          pathname: '/product/[slug]',
+          params: { slug: product.slug!, name: product.name, ...(product.brand ? { brand: product.brand } : {}) },
+        })
+      }
       accessibilityRole="button"
       accessibilityLabel={product.name}>
       <View style={styles.imageWrap}>
@@ -102,12 +108,23 @@ export function CompactProductCard({ product, favorite, onToggleFavorite }: Prop
 
         <View style={styles.priceRow}>
           {product.price != null ? (
-            <Text style={[styles.price, onDeal && { color: colors.danger }]}>{formatCompact(product.price)}</Text>
+            <Text style={[styles.price, onDeal && { color: colors.danger }]}>
+              {variants ? <Text style={styles.from}>À partir de </Text> : null}
+              {formatCompact(product.price)}
+            </Text>
           ) : (
             <Text style={styles.muted}>Prix sur demande</Text>
           )}
           {product.oldPrice ? <Text style={styles.oldPrice}>{formatCompact(product.oldPrice)}</Text> : null}
         </View>
+        {variants ? (
+          <View style={styles.row}>
+            <Ionicons name="color-palette-outline" size={14} color={colors.textMuted} />
+            <Text style={styles.muted} numberOfLines={1}>
+              {variants}
+            </Text>
+          </View>
+        ) : null}
         {product.saved ? (
           <View style={styles.saveChip}>
             <Text style={styles.saveText}>Économisez {formatCompact(product.saved)}</Text>
@@ -174,4 +191,5 @@ const styles = StyleSheet.create({
   priceRow: { flexDirection: 'row', alignItems: 'baseline', flexWrap: 'wrap', columnGap: 8 },
   oldPrice: { fontSize: 12, color: colors.strike, textDecorationLine: 'line-through' },
   price: { fontSize: 17, fontWeight: '800', color: colors.text },
+  from: { fontSize: 12, fontWeight: '600', color: colors.textMuted },
 });

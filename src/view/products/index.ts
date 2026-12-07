@@ -1,6 +1,7 @@
 export { ProductAccordion } from './ProductAccordion';
 export { ProductBottomBar } from './ProductBottomBar';
 export { ProductConditionCard } from './ProductConditionCard';
+export { ProductDetailSkeleton } from './ProductDetailSkeleton';
 export { ProductDetailView } from './ProductDetailView';
 export { ProductGallery } from './ProductGallery';
 export { ProductHeader } from './ProductHeader';

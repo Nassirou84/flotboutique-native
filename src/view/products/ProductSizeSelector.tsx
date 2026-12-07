@@ -1,7 +1,11 @@
+import { Ionicons } from '@expo/vector-icons';
+import { useState } from 'react';
 import { StyleSheet, Text, View, Pressable } from 'react-native';
 
 import { colors } from '@/theme/colors';
 import type { SizeType } from '@/types/product';
+
+import { SizeChartSheet } from './SizeChartSheet';
 
 const LABELS: Partial<Record<SizeType, string>> = {
   shoe: 'Pointure (EU/US)',
@@ -15,11 +19,17 @@ type Props = { options: string[]; sizeType?: SizeType | null; selected?: string;
 
 /** Size chips for a product sold by size; one must be picked before it can go in the basket. */
 export function ProductSizeSelector({ options, sizeType, selected, error, onSelect }: Props) {
+  const [chartOpen, setChartOpen] = useState(false);
+
   return (
     <View style={styles.wrap}>
       <View style={styles.header}>
         <Text style={styles.label}>{(sizeType && LABELS[sizeType]) || 'Taille'}</Text>
         {selected ? <Text style={styles.selected}>{selected}</Text> : null}
+        <Pressable onPress={() => setChartOpen(true)} style={styles.chartLink} hitSlop={8} accessibilityRole="button">
+          <Ionicons name="resize-outline" size={14} color={colors.primary} />
+          <Text style={styles.chartLinkText}>Guide des tailles</Text>
+        </Pressable>
       </View>
       <View style={styles.grid} accessibilityRole="radiogroup">
         {options.map((option) => {
@@ -37,6 +47,7 @@ export function ProductSizeSelector({ options, sizeType, selected, error, onSele
         })}
       </View>
       {error && !selected ? <Text style={styles.error}>Veuillez choisir une taille</Text> : null}
+      <SizeChartSheet visible={chartOpen} onClose={() => setChartOpen(false)} sizeType={sizeType} selected={selected} />
     </View>
   );
 }
@@ -46,6 +57,8 @@ const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'baseline', gap: 8 },
   label: { fontSize: 14, fontWeight: '700', color: colors.text },
   selected: { fontSize: 14, fontWeight: '700', color: colors.primary },
+  chartLink: { flexDirection: 'row', alignItems: 'center', gap: 4, marginLeft: 'auto' },
+  chartLinkText: { fontSize: 12.5, fontWeight: '700', color: colors.primary },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   chip: {
     minWidth: 52,

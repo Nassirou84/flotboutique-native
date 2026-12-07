@@ -17,6 +17,7 @@ export type MenuItem = {
     | '/adresses'
     | '/modifier-mot-de-passe'
     | '/double-authentification'
+    | '/verrouillage-biometrique'
     | '/appareils-de-confiance'
     | '/moyens-de-paiement'
     | '/nous-contacter';
@@ -84,6 +85,13 @@ export const buildMenu = (user: User): MenuSection[] => {
           href: '/double-authentification',
           value: user.twoFactor ? 'Activée' : 'Désactivée',
           valueTone: user.twoFactor ? 'good' : 'muted',
+        },
+        {
+          key: 'biometric',
+          icon: 'finger-print-outline',
+          label: 'Verrouillage biométrique',
+          subtitle: 'Face ID ou empreinte digitale',
+          href: '/verrouillage-biometrique',
         },
         {
           key: 'devices',

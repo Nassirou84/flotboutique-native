@@ -58,7 +58,12 @@ export function OrdersView() {
           }
           renderItem={({ item }) => (
             <Pressable
-              onPress={() => router.push({ pathname: '/commande/[id]', params: { id: String(item.id) } })}
+              onPress={() =>
+                router.push({
+                  pathname: '/commande/[id]',
+                  params: { id: String(item.id), uid: item.uid, createdAt: item.createdAt, status: item.status },
+                })
+              }
               accessibilityRole="button"
               accessibilityLabel={`Commande ${item.uid}, voir le détail`}>
               {isActiveStatus(item.status) ? <ActiveOrderCard order={item} /> : <OrderHistoryCard order={item} />}

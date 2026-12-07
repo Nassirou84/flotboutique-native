@@ -1,14 +1,15 @@
 import type { Product, SizeType } from '@/types/product';
 
 // Mirror of the API's SizeTypeEnum::sizes(). Basket payloads carry the product's sizeType but not its
-// sizeOptions, so this is what the basket uses to let the customer fix a missing size.
-const SHOE_EU_TO_US: [number, string][] = [
+// sizeOptions, so this is what the basket uses to let the customer fix a missing size. Exported for the size
+// chart, which shows the EU/US equivalent per row.
+export const SHOE_EU_TO_US: [number, string][] = [
   [36, '4'], [37, '4.5'], [38, '5.5'], [39, '6'], [40, '7'], [41, '8'], [42, '9'],
   [43, '10'], [44, '11'], [45, '12'], [46, '13'], [47, '14'], [48, '15'], [49, '16'],
 ];
 
 // EU kids shoe size with its US kids equivalent (C = toddler/little kid, Y = youth).
-const KIDS_SHOE_EU_TO_US: [number, string][] = [
+export const KIDS_SHOE_EU_TO_US: [number, string][] = [
   [16, '1C'], [17, '2C'], [18, '3C'], [19, '4C'], [20, '5C'], [21, '5.5C'], [22, '6.5C'], [23, '7C'], [24, '8C'],
   [25, '8.5C'], [26, '9.5C'], [27, '10C'], [28, '11C'], [29, '11.5C'], [30, '12.5C'], [31, '13C'], [32, '1Y'],
   [33, '2Y'], [34, '2.5Y'], [35, '3.5Y'],

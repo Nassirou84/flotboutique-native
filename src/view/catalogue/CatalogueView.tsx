@@ -1,6 +1,7 @@
+import { FlashList, type FlashListRef } from '@shopify/flash-list';
 import { router } from 'expo-router';
-import { useEffect, useRef, useState, type ComponentRef } from 'react';
-import { FlatList, RefreshControl, StyleSheet, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { RefreshControl, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { colors } from '@/theme/colors';
@@ -16,7 +17,7 @@ import { useCatalogue } from './use-catalogue';
 
 export function CatalogueView() {
   const c = useCatalogue();
-  const listRef = useRef<ComponentRef<typeof FlatList<ReturnType<typeof useCatalogue>['products'][number]>>>(null);
+  const listRef = useRef<FlashListRef<ReturnType<typeof useCatalogue>['products'][number]>>(null);
   // Height of the full header; past it, the compact header slides down.
   const [headerHeight, setHeaderHeight] = useState(0);
   const [compact, setCompact] = useState(false);
@@ -56,7 +57,7 @@ export function CatalogueView() {
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
-      <FlatList
+      <FlashList
         ref={listRef}
         data={c.products}
         onScroll={(e) => setCompact(headerHeight > 0 && e.nativeEvent.contentOffset.y > headerHeight)}

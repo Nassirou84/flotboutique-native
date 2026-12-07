@@ -99,6 +99,8 @@ type SearchHit = {
   dealEndsAt?: string | null;
   dealCampaign?: { id: number | null; slug: string | null; title: string | null } | null;
   brand?: string | null;
+  variantCount?: number;
+  fromPrice?: number | null;
 };
 
 const searchHitToProduct = (hit: SearchHit): Product => ({

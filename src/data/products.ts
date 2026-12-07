@@ -51,6 +51,8 @@ export type ProductView = {
   primeDelivery?: boolean;
   /** Flot Care extended warranty. */
   extendedWarranty?: boolean;
+  /** How many purchasable variants (storage, size, color...) this product has, when it has any. */
+  variantCount?: number;
   image?: string;
   icon: ComponentProps<typeof Ionicons>['name'];
 };
@@ -67,6 +69,9 @@ export function toProductView(p: Product): ProductView {
   // The deal price while a deal is live, the normal (or previous) price struck through.
   const shown = displayedPrice(p);
   const reviewCount = p.totalRates ?? 0;
+  // The backend precomputes these (list, search and detail payloads alike): how many variants the product
+  // has, and the lowest, deal-adjusted price across the product and its variants.
+  const variantCount = p.variantCount && p.variantCount > 0 ? p.variantCount : undefined;
   return {
     id: p.id,
     iri: p['@id'],
@@ -74,7 +79,7 @@ export function toProductView(p: Product): ProductView {
     name: p.title ?? '',
     brand: p.brand,
     condition: p.productCondition ? CONDITION_FROM_API[p.productCondition] : undefined,
-    price: shown.price || p.actualPrice,
+    price: variantCount && p.fromPrice != null ? p.fromPrice : shown.price || p.actualPrice,
     oldPrice: shown.wasPrice > 0 ? shown.wasPrice : undefined,
     dealPercent: shown.dealPercent ?? undefined,
     rating: reviewCount > 0 ? (p.productRate ?? 0) / reviewCount : undefined,
@@ -83,6 +88,7 @@ export function toProductView(p: Product): ProductView {
     sellerChoice: p.sellerChoice === true,
     primeDelivery: p.primeDelivery === true,
     extendedWarranty: p.extendedWarranty === true,
+    variantCount,
     image: resolveImage(coverPhotoUrl(p.photos)),
     icon: 'cube-outline',
   };

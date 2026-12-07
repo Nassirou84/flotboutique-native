@@ -14,6 +14,7 @@ import { AccountShortcuts } from './AccountShortcuts';
 import { buildMenu } from './constants';
 import { GuestAccount } from './GuestAccount';
 import { ProfileCard } from './ProfileCard';
+import { StoreCreditCard } from './StoreCreditCard';
 
 export function AccountView() {
   const { user, loading, logout } = useAuth();
@@ -51,6 +52,7 @@ export function AccountView() {
       <AccountHeader />
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.content}>
         <ProfileCard user={user} />
+        <StoreCreditCard />
         <AccountShortcuts />
         {buildMenu(user).map((section) => (
           <AccountMenuSection key={section.key} section={section} />

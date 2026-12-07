@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
-import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useGetOrder, useGetOrderReceipt } from '@/api/order/orders';
@@ -12,20 +12,23 @@ import { DeliveryInProgressCard } from '../DeliveryInProgressCard';
 
 import { OrderDeliveryCard } from './OrderDeliveryCard';
 import { OrderDetailHeader } from './OrderDetailHeader';
+import { OrderDetailSkeleton } from './OrderDetailSkeleton';
 import { OrderItemsCard } from './OrderItemsCard';
 import { OrderPaymentCard } from './OrderPaymentCard';
 import { OrderStatusCard } from './OrderStatusCard';
 import { OrderTotalsCard } from './OrderTotalsCard';
 
 export function OrderDetailView() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  // `uid`/`createdAt`/`status` are already known from the order tapped in the list (or a notification): shown
+  // immediately while the order itself fetches.
+  const { id, uid, createdAt, status } = useLocalSearchParams<{ id: string; uid?: string; createdAt?: string; status?: OrderStatus }>();
   const { data: order, isLoading, isError, refetch: refetchOrder } = useGetOrder(id);
   const { data: receipt, refetch: refetchReceipt } = useGetOrderReceipt(order?.uid);
   const { refreshing, refresh } = usePullToRefresh(() => Promise.all([refetchOrder(), refetchReceipt()]));
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
-      <OrderDetailHeader uid={order?.uid} />
+      <OrderDetailHeader uid={order?.uid ?? uid} />
 
       {order ? (
         <ScrollView
@@ -62,7 +65,9 @@ export function OrderDetailView() {
           <OrderTotalsCard total={order.orderPrice} receipt={receipt?.order} />
         </ScrollView>
       ) : isLoading ? (
-        <ActivityIndicator color={colors.primary} style={styles.loading} />
+        <ScrollView showsVerticalScrollIndicator={false}>
+          <OrderDetailSkeleton createdAt={createdAt} status={status} />
+        </ScrollView>
       ) : (
         <View style={styles.error}>
           <Text style={styles.errorText}>{isError ? 'Impossible de charger cette commande.' : 'Commande introuvable.'}</Text>
@@ -95,7 +100,6 @@ const styles = StyleSheet.create({
   actionPrimary: { backgroundColor: colors.primary },
   actionText: { fontSize: 14, fontWeight: '700', color: colors.primary },
   actionPrimaryText: { fontSize: 14, fontWeight: '700', color: colors.surface },
-  loading: { marginTop: 48 },
   error: { alignItems: 'center', gap: 12, padding: 32 },
   errorText: { color: colors.textMuted, textAlign: 'center' },
   retry: { height: 44, paddingHorizontal: 20, borderRadius: 8, backgroundColor: colors.primary, justifyContent: 'center' },

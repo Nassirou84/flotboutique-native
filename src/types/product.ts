@@ -64,6 +64,10 @@ export interface Product {
   subcategory?: Subcategory;
   variants?: Variant[];
   actualVariants?: ActualVariant[];
+  /** How many variants (options) the customer can pick from; 0 for a product without variants. On list, search and detail payloads alike. */
+  variantCount?: number;
+  /** The lowest price across the product and its variants (deal-adjusted), for "À partir de" listing cards. Null without variants. */
+  fromPrice?: number | null;
   createdAt?: string;
   updatedAt?: string;
   scrappingUrl?: string;

@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useRef, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from 'react';
 
 import axios, { endpoints } from '@/api/client';
 import { revokeDevice } from '@/api/devices/devices';
@@ -8,31 +8,35 @@ import { getAuthenticatedUser } from '@/api/user/get-authenticated-user';
 import { refreshTokenRequest, type SessionResponse } from '@/api/user/refresh-token';
 import type { Address, User } from '@/types/user';
 
+import { getBiometricEnabled, isBiometricAvailable, promptBiometricUnlock, setBiometricEnabled } from './biometric-store';
 import { getFingerprint } from './device';
 import { clearRefreshToken, getRefreshToken, saveRefreshToken } from './refresh-token-store';
 import { isValidToken, setSession } from './utils';
 
-type State = { loading: boolean; user: User | null; is2FaRequired: boolean };
+type State = { loading: boolean; user: User | null; is2FaRequired: boolean; locked: boolean };
 
 type Action =
-  | { type: 'INITIAL'; user: User | null }
+  | { type: 'INITIAL'; user: User | null; locked: boolean }
   | { type: 'LOGIN'; user: User }
   | { type: 'UPDATE_USER'; fields: Partial<User> }
   | { type: 'TFA_REQUIRED' }
+  | { type: 'UNLOCK' }
   | { type: 'LOGOUT' };
 
 const reducer = (state: State, action: Action): State => {
   switch (action.type) {
     case 'INITIAL':
-      return { loading: false, user: action.user, is2FaRequired: false };
+      return { loading: false, user: action.user, is2FaRequired: false, locked: action.locked };
     case 'LOGIN':
-      return { ...state, user: action.user, is2FaRequired: false };
+      return { ...state, user: action.user, is2FaRequired: false, locked: false };
     case 'UPDATE_USER':
       return state.user ? { ...state, user: { ...state.user, ...action.fields } } : state;
     case 'TFA_REQUIRED':
       return { ...state, user: null, is2FaRequired: true };
+    case 'UNLOCK':
+      return { ...state, locked: false };
     case 'LOGOUT':
-      return { ...state, user: null, is2FaRequired: false };
+      return { ...state, user: null, is2FaRequired: false, locked: false };
   }
 };
 
@@ -50,6 +54,15 @@ export type AuthContextType = {
   /** `idToken` comes from a native Google sign-in. */
   loginWithGoogle: (idToken: string) => Promise<void>;
   logout: () => Promise<void>;
+  /** True once a session was restored on launch but is waiting behind the Face ID / fingerprint lock screen. */
+  locked: boolean;
+  /** Whether this device can use biometrics at all (hardware + enrolled), regardless of the user's preference. */
+  biometricAvailable: boolean;
+  /** Whether the user opted into locking the app behind biometrics. */
+  biometricEnabled: boolean;
+  setBiometricEnabled: (enabled: boolean) => Promise<void>;
+  /** Shows the system Face ID / fingerprint prompt; clears `locked` on success. */
+  unlockWithBiometrics: () => Promise<boolean>;
   /** Saves the signed-in user's name and updates `user` with what the server stored. */
   updateProfile: (firstName: string, lastName: string) => Promise<void>;
   updatePhone: (phone: string) => Promise<void>;
@@ -71,8 +84,14 @@ export function useAuth() {
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [state, dispatch] = useReducer(reducer, { loading: true, user: null, is2FaRequired: false });
+  const [state, dispatch] = useReducer(reducer, { loading: true, user: null, is2FaRequired: false, locked: false });
   const initialized = useRef(false);
+  const [biometricAvailable, setBiometricAvailable] = useState(false);
+  const [biometricEnabled, setBiometricEnabledState] = useState(false);
+
+  useEffect(() => {
+    isBiometricAvailable().then(setBiometricAvailable);
+  }, []);
 
   // The refresh schedules itself again after each success, so it is reached through a ref.
   const refreshRef = useRef<() => Promise<void>>(async () => {});
@@ -104,17 +123,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     initialized.current = true;
 
     (async () => {
+      const enabled = await getBiometricEnabled();
+      setBiometricEnabledState(enabled);
+
       try {
         const { access_token, user } = await refreshTokenRequest();
         if (access_token && isValidToken(access_token) && user) {
           setSession(access_token, scheduleRefresh);
-          dispatch({ type: 'INITIAL', user });
+          // A restored session stays behind the lock screen until the user passes Face ID / fingerprint.
+          dispatch({ type: 'INITIAL', user, locked: enabled && (await isBiometricAvailable()) });
           return;
         }
       } catch {
         // No session yet: continue as a guest.
       }
-      dispatch({ type: 'INITIAL', user: null });
+      dispatch({ type: 'INITIAL', user: null, locked: false });
     })();
   }, [scheduleRefresh]);
 
@@ -233,13 +256,29 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     dispatch({ type: 'UPDATE_USER', fields: await getAuthenticatedUser() });
   }, []);
 
+  const setBiometricPreference = useCallback<AuthContextType['setBiometricEnabled']>(async (enabled) => {
+    await setBiometricEnabled(enabled);
+    setBiometricEnabledState(enabled);
+  }, []);
+
+  const unlockWithBiometrics = useCallback<AuthContextType['unlockWithBiometrics']>(async () => {
+    const success = await promptBiometricUnlock();
+    if (success) dispatch({ type: 'UNLOCK' });
+    return success;
+  }, []);
+
   const value = useMemo<AuthContextType>(
     () => ({
       user: state.user,
       loading: state.loading,
-      authenticated: !state.loading && !!state.user,
+      authenticated: !state.loading && !!state.user && !state.locked,
       unauthenticated: !state.loading && !state.user,
       is2FaRequired: state.is2FaRequired,
+      locked: state.locked,
+      biometricAvailable,
+      biometricEnabled,
+      setBiometricEnabled: setBiometricPreference,
+      unlockWithBiometrics,
       login,
       register,
       confirm2FA,
@@ -253,7 +292,25 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       removeTrustedDevice,
       refreshUser,
     }),
-    [state, login, register, confirm2FA, resend2FACode, loginWithGoogle, logout, updateProfile, updatePhone, updateAddresses, updateTwoFactor, removeTrustedDevice, refreshUser],
+    [
+      state,
+      biometricAvailable,
+      biometricEnabled,
+      setBiometricPreference,
+      unlockWithBiometrics,
+      login,
+      register,
+      confirm2FA,
+      resend2FACode,
+      loginWithGoogle,
+      logout,
+      updateProfile,
+      updatePhone,
+      updateAddresses,
+      updateTwoFactor,
+      removeTrustedDevice,
+      refreshUser,
+    ],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

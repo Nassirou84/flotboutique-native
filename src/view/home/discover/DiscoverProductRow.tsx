@@ -30,7 +30,11 @@ export function DiscoverProductRow({ products, isLoading, heading, text }: Props
           {text ? <Text style={styles.text}>{text}</Text> : null}
         </View>
       ) : null}
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.bleed} contentContainerStyle={styles.list}>
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        style={styles.bleed}
+        contentContainerStyle={styles.list}>
         {isLoading && !products
           ? [0, 1, 2].map((i) => (
               <SkeletonPulse key={i} style={styles.skeleton}>

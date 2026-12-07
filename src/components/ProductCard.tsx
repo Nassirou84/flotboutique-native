@@ -3,6 +3,7 @@ import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { variantLabel } from '@/components/product-info';
 import { CONDITION_LABELS, type Condition, type ProductView } from '@/data/products';
 import { colors } from '@/theme/colors';
 import { useCurrency } from '@/providers/currency-provider';
@@ -25,12 +26,18 @@ export function ProductCard({ product, favorite, onToggleFavorite, onAddToCart }
   const { currency, format } = useCurrency();
   const badge = product.condition ? BADGE[product.condition] : undefined;
   const lightBadge = product.condition === 'neuf';
+  const variants = variantLabel(product);
 
   return (
     <Pressable
       style={styles.card}
       disabled={!product.slug}
-      onPress={() => router.push({ pathname: '/product/[slug]', params: { slug: product.slug! } })}
+      onPress={() =>
+        router.push({
+          pathname: '/product/[slug]',
+          params: { slug: product.slug!, name: product.name, ...(product.brand ? { brand: product.brand } : {}) },
+        })
+      }
       accessibilityRole="button"
       accessibilityLabel={product.name}>
       <View style={styles.imageWrap}>
@@ -72,6 +79,11 @@ export function ProductCard({ product, favorite, onToggleFavorite, onAddToCart }
             {product.brand}
           </Text>
         ) : null}
+        {variants ? (
+          <Text style={styles.variants} numberOfLines={1}>
+            {variants}
+          </Text>
+        ) : null}
 
         <View style={styles.priceBlock}>
           {product.oldPrice ? (
@@ -79,6 +91,7 @@ export function ProductCard({ product, favorite, onToggleFavorite, onAddToCart }
           ) : null}
           {product.price != null ? (
             <Text style={styles.price}>
+              {variants ? <Text style={styles.from}>À partir de </Text> : null}
               {formatPrice(product.price)} <Text style={styles.currency}>{currency}</Text>
             </Text>
           ) : (
@@ -137,9 +150,11 @@ const styles = StyleSheet.create({
   body: { padding: 12, flex: 1 },
   name: { fontSize: 15, fontWeight: '700', color: colors.text, minHeight: 36 },
   specs: { fontSize: 12.5, color: colors.textMuted, marginTop: 2 },
+  variants: { fontSize: 11.5, color: colors.textMuted, marginTop: 2 },
   priceBlock: { marginTop: 'auto', paddingTop: 4, minHeight: 40, justifyContent: 'flex-end' },
   oldPrice: { fontSize: 11, color: colors.strike, textDecorationLine: 'line-through' },
   price: { fontSize: 16, fontWeight: '800', color: colors.text },
+  from: { fontSize: 11, fontWeight: '600', color: colors.textMuted },
   currency: { fontSize: 11, fontWeight: '500', color: colors.textMuted },
   cta: {
     marginTop: 10,

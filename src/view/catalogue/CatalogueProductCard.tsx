@@ -3,7 +3,7 @@ import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { CONDITION_BADGE, COUNT, RATING, Stars, deliveryLabel, warrantyLabel } from '@/components/product-info';
+import { CONDITION_BADGE, COUNT, RATING, Stars, deliveryLabel, variantLabel, warrantyLabel } from '@/components/product-info';
 import { CONDITION_LABELS, type ProductView } from '@/data/products';
 import { useCurrency } from '@/providers/currency-provider';
 import { colors } from '@/theme/colors';
@@ -20,12 +20,18 @@ export function CatalogueProductCard({ product, favorite, onToggleFavorite }: Pr
   const condition = product.condition ? CONDITION_BADGE[product.condition] : undefined;
   const onDeal = product.dealPercent != null;
   const warranty = warrantyLabel(product);
+  const variants = variantLabel(product);
 
   return (
     <Pressable
       style={({ pressed }) => [styles.card, pressed && styles.pressed]}
       disabled={!product.slug}
-      onPress={() => router.push({ pathname: '/product/[slug]', params: { slug: product.slug! } })}
+      onPress={() =>
+        router.push({
+          pathname: '/product/[slug]',
+          params: { slug: product.slug!, name: product.name, ...(product.brand ? { brand: product.brand } : {}) },
+        })
+      }
       accessibilityRole="button"
       accessibilityLabel={product.name}>
       <View style={styles.imageWrap}>
@@ -95,12 +101,23 @@ export function CatalogueProductCard({ product, favorite, onToggleFavorite }: Pr
 
         <View style={styles.priceRow}>
           {product.price != null ? (
-            <Text style={[styles.price, onDeal && { color: colors.danger }]}>{format(product.price)}</Text>
+            <Text style={[styles.price, onDeal && { color: colors.danger }]}>
+              {variants ? <Text style={styles.from}>À partir de </Text> : null}
+              {format(product.price)}
+            </Text>
           ) : (
             <Text style={styles.muted}>Prix sur demande</Text>
           )}
           {product.oldPrice ? <Text style={styles.oldPrice}>{format(product.oldPrice)}</Text> : null}
         </View>
+        {variants ? (
+          <View style={styles.row}>
+            <Ionicons name="color-palette-outline" size={14} color={colors.textMuted} />
+            <Text style={styles.muted} numberOfLines={1}>
+              {variants}
+            </Text>
+          </View>
+        ) : null}
         {product.saved ? (
           <View style={styles.saveChip}>
             <Text style={styles.saveText}>Économisez {format(product.saved)}</Text>
@@ -156,6 +173,7 @@ const styles = StyleSheet.create({
   muted: { fontSize: 12, color: colors.textMuted },
   priceRow: { flexDirection: 'row', alignItems: 'baseline', flexWrap: 'wrap', columnGap: 8 },
   price: { fontSize: 17, fontWeight: '800', color: colors.text },
+  from: { fontSize: 12, fontWeight: '600', color: colors.textMuted },
   oldPrice: { fontSize: 12, color: colors.strike, textDecorationLine: 'line-through' },
   saveChip: { alignSelf: 'flex-start', paddingHorizontal: 7, paddingVertical: 2, borderRadius: 6, backgroundColor: colors.greenSoft },
   saveText: { fontSize: 11.5, fontWeight: '700', color: colors.green },
