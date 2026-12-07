@@ -3,10 +3,9 @@ import { Image } from 'expo-image';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import type { DealCampaignSummary } from '@/api/catalog/collections';
+import { DealClock } from '@/components/DealClock';
 import { resolveImage } from '@/data/products';
 import { colors } from '@/theme/colors';
-
-import { DealCountdownDigits } from './DealCountdownDigits';
 
 /** The most urgent live deal, given the full hero treatment: the page's one bold moment. */
 export function DealsHeroCard({ deal, onPress }: { deal: DealCampaignSummary; onPress: () => void }) {
@@ -37,7 +36,7 @@ export function DealsHeroCard({ deal, onPress }: { deal: DealCampaignSummary; on
           </Text>
         ) : null}
 
-        <DealCountdownDigits endsAt={deal.endsAt} />
+        <DealClock startsAt={deal.startsAt} endsAt={deal.endsAt} />
 
         <View style={styles.cta}>
           <Text style={styles.ctaText}>
@@ -55,9 +54,15 @@ const styles = StyleSheet.create({
     minHeight: 300,
     marginHorizontal: 16,
     borderRadius: 20,
+    borderCurve: 'continuous',
     overflow: 'hidden',
     justifyContent: 'space-between',
     padding: 18,
+    shadowColor: '#0F172A',
+    shadowOpacity: 0.18,
+    shadowRadius: 16,
+    shadowOffset: { width: 0, height: 8 },
+    elevation: 5,
   },
   pressed: { opacity: 0.94 },
   scrim: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(8,14,28,0.5)' },
@@ -73,6 +78,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 6,
     borderRadius: 8,
+    borderCurve: 'continuous',
     experimental_backgroundImage: 'linear-gradient(120deg, #FF6A3D 0%, #FFB020 100%)',
   },
   badgeText: { color: '#fff', fontSize: 12, fontWeight: '800' },
@@ -88,6 +94,7 @@ const styles = StyleSheet.create({
     height: 44,
     paddingHorizontal: 18,
     borderRadius: 12,
+    borderCurve: 'continuous',
     backgroundColor: '#fff',
   },
   ctaText: { color: colors.primary, fontSize: 14.5, fontWeight: '800' },

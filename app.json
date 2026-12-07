@@ -40,6 +40,21 @@
               "scheme": "https",
               "host": "buy-from-us-self.vercel.app",
               "pathPrefix": "/products"
+            },
+            {
+              "scheme": "https",
+              "host": "buy-from-us-self.vercel.app",
+              "pathPrefix": "/collections"
+            },
+            {
+              "scheme": "https",
+              "host": "buy-from-us-self.vercel.app",
+              "pathPrefix": "/deals"
+            },
+            {
+              "scheme": "https",
+              "host": "buy-from-us-self.vercel.app",
+              "pathPrefix": "/user/orders"
             }
           ],
           "category": ["BROWSABLE", "DEFAULT"]

@@ -3,9 +3,8 @@ import { Image } from 'expo-image';
 import { StyleSheet, Text, View } from 'react-native';
 
 import type { DealCampaignSummary } from '@/api/catalog/collections';
+import { DealClock } from '@/components/DealClock';
 import { resolveImage } from '@/data/products';
-
-import { DealCountdownDigits } from './DealCountdownDigits';
 
 /** The hero banner atop a single deal's product grid: the same urgent, flame-lit mood as the deals hub. */
 export function DealOfferBanner({ deal }: { deal: DealCampaignSummary }) {
@@ -32,7 +31,7 @@ export function DealOfferBanner({ deal }: { deal: DealCampaignSummary }) {
       ) : null}
 
       <View style={styles.footer}>
-        <DealCountdownDigits endsAt={deal.endsAt} />
+        <DealClock startsAt={deal.startsAt} endsAt={deal.endsAt} />
         <View style={styles.countChip}>
           <Ionicons name="pricetags-outline" size={13} color="#fff" />
           <Text style={styles.countText}>
@@ -45,7 +44,19 @@ export function DealOfferBanner({ deal }: { deal: DealCampaignSummary }) {
 }
 
 const styles = StyleSheet.create({
-  card: { margin: 12, padding: 18, borderRadius: 18, overflow: 'hidden', gap: 10 },
+  card: {
+    margin: 12,
+    padding: 18,
+    borderRadius: 20,
+    borderCurve: 'continuous',
+    overflow: 'hidden',
+    gap: 10,
+    shadowColor: '#0F172A',
+    shadowOpacity: 0.16,
+    shadowRadius: 14,
+    shadowOffset: { width: 0, height: 7 },
+    elevation: 4,
+  },
   scrim: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(8,14,28,0.48)' },
   glow: {
     ...StyleSheet.absoluteFill,
@@ -59,6 +70,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 6,
     borderRadius: 8,
+    borderCurve: 'continuous',
     experimental_backgroundImage: 'linear-gradient(120deg, #FF6A3D 0%, #FFB020 100%)',
   },
   badgeText: { color: '#fff', fontSize: 11.5, fontWeight: '800' },
@@ -72,6 +84,7 @@ const styles = StyleSheet.create({
     height: 38,
     paddingHorizontal: 12,
     borderRadius: 10,
+    borderCurve: 'continuous',
     backgroundColor: 'rgba(255,255,255,0.16)',
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.28)',

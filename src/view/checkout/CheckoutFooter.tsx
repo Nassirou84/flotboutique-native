@@ -35,6 +35,7 @@ export function CheckoutFooter({ step, total, loading, onPress }: Props) {
 const styles = StyleSheet.create({
   bar: {
     gap: 10,
+    marginTop: 10,
     paddingHorizontal: 16,
     paddingTop: 12,
     backgroundColor: colors.surface,

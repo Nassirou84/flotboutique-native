@@ -13,7 +13,7 @@ export function useViewedProducts() {
   const results = useQueries({
     queries: viewed.map((p) => ({
       queryKey: ['GET_PRODUCT', p.slug],
-      queryFn: () => getProductBySlug(p.slug),
+      queryFn: ({ signal }: { signal: AbortSignal }) => getProductBySlug(p.slug, signal),
       staleTime: 60 * 1000,
     })),
   });

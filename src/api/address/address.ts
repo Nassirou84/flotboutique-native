@@ -42,8 +42,10 @@ const AUTOCOMPLETE_DEBOUNCE_MS = 500;
  * Google bills a single session; `lat`/`lng` rank nearby addresses first.
  * Errors: invalid_input / invalid_coordinates (400), too_many_requests (429), address_lookup_failed (502).
  */
-export const autocompleteAddress = async (params: { input: string; sessionToken?: string; lat?: number; lng?: number }) =>
-  (await axios.get<{ suggestions: AddressSuggestion[] }>('/address/autocomplete', { params })).data?.suggestions ?? [];
+export const autocompleteAddress = async (
+  params: { input: string; sessionToken?: string; lat?: number; lng?: number },
+  signal?: AbortSignal,
+) => (await axios.get<{ suggestions: AddressSuggestion[] }>('/address/autocomplete', { params, signal })).data?.suggestions ?? [];
 
 /** GET /api/address/place/{placeId}: the full address of a picked suggestion, mapped to the form fields. */
 export const getPlaceAddress = async (placeId: string, sessionToken?: string) =>
@@ -79,7 +81,8 @@ export function useAddressAutocomplete(input: string, near?: { lat?: number; lng
 
   const query = useQuery({
     queryKey: ['address-autocomplete', term, hasNear ? near?.lat : null, hasNear ? near?.lng : null],
-    queryFn: () => autocompleteAddress({ input: term, sessionToken: sessionToken(), ...(hasNear ? { lat: near?.lat, lng: near?.lng } : {}) }),
+    queryFn: ({ signal }) =>
+      autocompleteAddress({ input: term, sessionToken: sessionToken(), ...(hasNear ? { lat: near?.lat, lng: near?.lng } : {}) }, signal),
     enabled: term.length >= AUTOCOMPLETE_MIN_LENGTH && term.length <= AUTOCOMPLETE_MAX_LENGTH,
     staleTime: 5 * 60 * 1000,
     retry: false,

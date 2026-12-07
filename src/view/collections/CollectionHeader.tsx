@@ -37,7 +37,19 @@ export function CollectionHeader({ collection }: { collection: CollectionSummary
 }
 
 const styles = StyleSheet.create({
-  header: { gap: 12, margin: 12, padding: 18, borderRadius: 18, overflow: 'hidden' },
+  header: {
+    gap: 12,
+    margin: 12,
+    padding: 18,
+    borderRadius: 20,
+    borderCurve: 'continuous',
+    overflow: 'hidden',
+    shadowColor: '#0F172A',
+    shadowOpacity: 0.14,
+    shadowRadius: 12,
+    shadowOffset: { width: 0, height: 6 },
+    elevation: 4,
+  },
   glow: {
     ...StyleSheet.absoluteFill,
     experimental_backgroundImage: 'radial-gradient(circle at 92% -8%, rgba(212,175,106,0.4) 0%, transparent 55%)',
@@ -50,6 +62,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 6,
     borderRadius: 8,
+    borderCurve: 'continuous',
     backgroundColor: '#F0D9A8',
   },
   badgeText: { color: '#2E1F4D', fontSize: 11.5, fontWeight: '800' },
@@ -58,6 +71,7 @@ const styles = StyleSheet.create({
     width: 56,
     height: 56,
     borderRadius: 14,
+    borderCurve: 'continuous',
     padding: 10,
     alignItems: 'center',
     justifyContent: 'center',

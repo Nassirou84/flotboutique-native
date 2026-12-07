@@ -1,5 +1,6 @@
+import { FlashList } from '@shopify/flash-list';
 import { router } from 'expo-router';
-import { FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
+import { Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { usePullToRefresh } from '@/hooks/use-pull-to-refresh';
@@ -45,7 +46,7 @@ export function OrdersView() {
           </Pressable>
         </View>
       ) : (
-        <FlatList
+        <FlashList
           data={o.orders}
           style={styles.list}
           keyExtractor={(order) => String(order.id)}
@@ -72,7 +73,7 @@ export function OrdersView() {
           onEndReached={() => {
             if (o.hasNextPage && !o.isFetchingNextPage) o.fetchNextPage();
           }}
-          onEndReachedThreshold={2.5}
+          onEndReachedThreshold={4}
           ListEmptyComponent={<OrdersEmpty filtered={o.tab !== 'all' || o.query.trim() !== ''} />}
           ListFooterComponent={
             <View style={styles.footer}>

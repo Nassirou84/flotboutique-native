@@ -26,8 +26,8 @@ export const SUGGESTIONS_MIN_LENGTH = 3;
 export const useSearchSuggestions = (query: string) =>
   useQuery({
     queryKey: ['search-suggestions', query],
-    queryFn: async () =>
-      (await axios.get<SearchSuggestionsResponse>('/product/search-suggestions', { params: { q: query } })).data,
+    queryFn: async ({ signal }) =>
+      (await axios.get<SearchSuggestionsResponse>('/product/search-suggestions', { params: { q: query }, signal })).data,
     enabled: query.length >= SUGGESTIONS_MIN_LENGTH,
     // Keep the previous list on screen while the next one loads, instead of flashing empty.
     placeholderData: keepPreviousData,

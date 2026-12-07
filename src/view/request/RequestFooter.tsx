@@ -28,6 +28,7 @@ export function RequestFooter({ step, loading, onPress }: Props) {
 
 const styles = StyleSheet.create({
   bar: {
+    marginTop: 10,
     paddingHorizontal: 16,
     paddingTop: 12,
     backgroundColor: colors.surface,

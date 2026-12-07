@@ -55,6 +55,7 @@ const styles = StyleSheet.create({
   bar: {
     flexDirection: 'row',
     gap: 12,
+    marginTop: 10,
     paddingHorizontal: 16,
     paddingTop: 12,
     backgroundColor: colors.surface,

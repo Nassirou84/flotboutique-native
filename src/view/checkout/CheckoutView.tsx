@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { KeyboardAwareScrollView, KeyboardStickyView } from 'react-native-keyboard-controller';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { colors } from '@/theme/colors';
@@ -50,11 +51,12 @@ export function CheckoutView() {
       <CheckoutHeader title={TITLES[step]} onBack={checkout.back} />
       <CheckoutStepper current={step} onStepPress={checkout.setStep} />
 
-      <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <ScrollView
-          contentContainerStyle={styles.content}
-          keyboardShouldPersistTaps="handled"
-          showsVerticalScrollIndicator={false}>
+      <KeyboardAwareScrollView
+        style={styles.flex}
+        contentContainerStyle={styles.content}
+        keyboardShouldPersistTaps="handled"
+        bottomOffset={24}
+        showsVerticalScrollIndicator={false}>
           {step === 1 ? (
             <CheckoutInfoStep
               user={checkout.user}
@@ -94,10 +96,11 @@ export function CheckoutView() {
               setStep={checkout.setStep}
             />
           ) : null}
-        </ScrollView>
+      </KeyboardAwareScrollView>
 
+      <KeyboardStickyView>
         <CheckoutFooter step={step} total={checkout.totals.toPay} loading={checkout.placing} onPress={checkout.next} />
-      </KeyboardAvoidingView>
+      </KeyboardStickyView>
 
       <PaystackCheckoutModal url={checkout.paystackUrl} onCompleted={checkout.onPaystackCompleted} onClosed={checkout.onPaystackClosed} />
       <DeviceBlockedSheet error={checkout.deviceBlock} onClose={checkout.dismissDeviceBlock} onRetry={checkout.retryPayment} />

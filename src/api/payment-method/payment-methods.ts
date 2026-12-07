@@ -33,8 +33,8 @@ const listOf = (data: unknown): RawPaymentMethod[] => {
   return [];
 };
 
-export const getPaymentMethods = async (): Promise<PaymentMethod[]> =>
-  listOf((await axios.get('/payment-methods')).data)
+export const getPaymentMethods = async (signal?: AbortSignal): Promise<PaymentMethod[]> =>
+  listOf((await axios.get('/payment-methods', { signal })).data)
     // Mobile money rows saved before it was removed can no longer be charged.
     .filter((raw) => raw.methodType === 'card')
     .map((raw) => ({
@@ -52,7 +52,7 @@ export const useGetPaymentMethods = (userId: number) =>
     queryKey: paymentMethodsQueryKey(userId),
     enabled: !!userId,
     staleTime: 0,
-    queryFn: getPaymentMethods,
+    queryFn: ({ signal }) => getPaymentMethods(signal),
   });
 
 /** The API unsets the previous default. */

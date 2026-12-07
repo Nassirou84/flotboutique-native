@@ -1,7 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Redirect, router } from 'expo-router';
 import { useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { updatePassword } from '@/api/user/update-password';
@@ -68,8 +69,7 @@ export function EditPasswordView() {
         <Text style={styles.title}>Changer le mot de passe</Text>
       </View>
 
-      <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+      <KeyboardAwareScrollView style={styles.flex} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" bottomOffset={24}>
           <View style={styles.form}>
             <Text style={styles.subtitle}>Entrez votre nouveau mot de passe et confirmez-le.</Text>
 
@@ -112,8 +112,7 @@ export function EditPasswordView() {
 
             <AuthButton label="Changer le mot de passe" icon="checkmark" loading={submitting} onPress={submit} />
           </View>
-        </ScrollView>
-      </KeyboardAvoidingView>
+      </KeyboardAwareScrollView>
     </SafeAreaView>
   );
 }

@@ -10,8 +10,8 @@ export const useOverviewFacets = () => useSearchFacets({});
 export const useDiscoverProducts = (filters: GetAllProductsFilters) =>
   useQuery({
     queryKey: ['DISCOVER_PRODUCTS', filters],
-    queryFn: async () => {
-      const page = await searchProductsWithFallback(1, { sort: 'newest', ...filters, itemsPerPage: 12 });
+    queryFn: async ({ signal }) => {
+      const page = await searchProductsWithFallback(1, { sort: 'newest', ...filters, itemsPerPage: 12 }, signal);
       return page.products.map(toProductView);
     },
     staleTime: 60 * 1000,

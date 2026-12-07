@@ -27,6 +27,15 @@ export function HomeCollection({ collection }: { collection: CollectionSummary }
 }
 
 const styles = StyleSheet.create({
-  block: { borderRadius: 16, overflow: 'hidden' },
+  block: {
+    borderRadius: 18,
+    borderCurve: 'continuous',
+    overflow: 'hidden',
+    shadowColor: '#0F172A',
+    shadowOpacity: 0.1,
+    shadowRadius: 10,
+    shadowOffset: { width: 0, height: 5 },
+    elevation: 3,
+  },
   products: { paddingHorizontal: 16, paddingVertical: 12 },
 });

@@ -59,10 +59,21 @@ axiosInstance.interceptors.request.use(async (config) => {
 });
 
 // Reject with the server's response body (API Platform error / `{ message }`) so callers can read
-// `error.detail`, `error.message` or `error.TFARequired` directly.
+// `error.detail`, `error.message` or `error.TFARequired` directly. `status` and `isNetworkError` are
+// added on top (never present in a real API body) so React Query's retry logic can tell a validation
+// error (4xx, don't retry) from a dropped connection or a 5xx/timeout (retry) without re-parsing axios.
 axiosInstance.interceptors.response.use(
   (res) => res,
-  (error) => Promise.reject((error.response && error.response.data) || error.message || 'Something went wrong'),
+  (error) => {
+    if (error.response) {
+      const body = error.response.data;
+      const payload = body && typeof body === 'object' ? { ...body } : { message: body ?? error.message };
+      payload.status = error.response.status;
+      return Promise.reject(payload);
+    }
+    // No response at all: offline, DNS failure, timeout, or the connection stalled mid-request.
+    return Promise.reject({ message: error.message || 'Something went wrong', isNetworkError: true });
+  },
 );
 
 export default axiosInstance;

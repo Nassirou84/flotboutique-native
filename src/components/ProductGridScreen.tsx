@@ -8,6 +8,7 @@ import { useGetProducts, type GetAllProductsFilters } from '@/api/product/produc
 import { toProductView } from '@/data/products';
 import { usePullToRefresh } from '@/hooks/use-pull-to-refresh';
 import { colors } from '@/theme/colors';
+import { getErrorMessage } from '@/utils/errors';
 import { CatalogueProductItem } from '@/view/catalogue/CatalogueProductItem';
 import { CatalogueListSkeleton } from '@/view/catalogue/CatalogueProductSkeleton';
 
@@ -24,7 +25,10 @@ type Props = {
 
 /** A titled product list (the catalogue's rows) for a fixed set of filters: a collection, a deal campaign. */
 export function ProductGridScreen({ title, header, filters, emptyText }: Props) {
-  const { data, isLoading, refetch, fetchNextPage, hasNextPage, isFetchingNextPage } = useGetProducts({ itemsPerPage: PAGE_SIZE, ...filters });
+  const { data, isLoading, isError, error, refetch, fetchNextPage, hasNextPage, isFetchingNextPage } = useGetProducts({
+    itemsPerPage: PAGE_SIZE,
+    ...filters,
+  });
   const products = useMemo(() => (data?.pages ?? []).flatMap((p) => p.products.map(toProductView)), [data]);
   const { refreshing, refresh } = usePullToRefresh(refetch);
 
@@ -49,7 +53,18 @@ export function ProductGridScreen({ title, header, filters, emptyText }: Props) 
         onEndReachedThreshold={3}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.primary} colors={[colors.primary]} />}
         ListEmptyComponent={
-          isLoading ? <CatalogueListSkeleton count={5} /> : <Text style={styles.empty}>{emptyText}</Text>
+          isLoading ? (
+            <CatalogueListSkeleton count={5} />
+          ) : isError ? (
+            <View style={styles.errorBox}>
+              <Text style={styles.empty}>{getErrorMessage(error, 'Impossible de charger les produits.')}</Text>
+              <Pressable onPress={() => refetch()} style={styles.retry} accessibilityRole="button">
+                <Text style={styles.retryText}>Réessayer</Text>
+              </Pressable>
+            </View>
+          ) : (
+            <Text style={styles.empty}>{emptyText}</Text>
+          )
         }
         ListFooterComponent={isFetchingNextPage ? <CatalogueListSkeleton count={2} /> : undefined}
       />
@@ -64,4 +79,7 @@ const styles = StyleSheet.create({
   title: { flex: 1, fontSize: 20, fontWeight: '700', color: colors.text },
   list: { paddingTop: 4, paddingBottom: 32 },
   empty: { padding: 32, textAlign: 'center', color: colors.textMuted },
+  errorBox: { alignItems: 'center', gap: 12 },
+  retry: { paddingHorizontal: 16, height: 36, borderRadius: 8, backgroundColor: colors.primary, justifyContent: 'center' },
+  retryText: { color: '#fff', fontWeight: '700' },
 });

@@ -18,13 +18,14 @@ import { useLeaveWhenAuthenticated } from './use-leave-when-authenticated';
 
 export function LoginView() {
   useLeaveWhenAuthenticated();
-  const { login, loginWithGoogle, is2FaRequired } = useAuth();
+  const { login, loginWithGoogle, loginWithBiometrics, biometricEnabled, is2FaRequired } = useAuth();
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
+  const [biometricLoading, setBiometricLoading] = useState(false);
   // Set once the server asked for a 2FA code, so the code step knows which account it is for.
   const [pending2FaEmail, setPending2FaEmail] = useState('');
 
@@ -42,6 +43,19 @@ export function LoginView() {
       notifyError(getErrorMessage(error, 'Adresse email ou mot de passe incorrect.'), 'Connexion impossible');
     } finally {
       setSubmitting(false);
+    }
+  };
+
+  const continueWithBiometrics = async () => {
+    if (biometricLoading) return;
+    setBiometricLoading(true);
+    try {
+      const usedEmail = await loginWithBiometrics();
+      if (usedEmail) setPending2FaEmail(usedEmail);
+    } catch (error) {
+      notifyError(getErrorMessage(error, 'Adresse email ou mot de passe incorrect.'), 'Connexion impossible');
+    } finally {
+      setBiometricLoading(false);
     }
   };
 
@@ -105,6 +119,25 @@ export function LoginView() {
           }
         />
         <AuthButton label="Se connecter" icon="lock-closed" loading={submitting} onPress={submit} />
+
+        {biometricEnabled ? (
+          <Pressable
+            onPress={continueWithBiometrics}
+            disabled={biometricLoading}
+            hitSlop={8}
+            style={styles.biometricLink}
+            accessibilityRole="button"
+            accessibilityState={{ busy: biometricLoading }}>
+            {biometricLoading ? (
+              <ActivityIndicator size="small" color={colors.textMuted} />
+            ) : (
+              <>
+                <Ionicons name="finger-print" size={16} color={colors.textMuted} />
+                <Text style={styles.biometricLinkText}>Utiliser la biométrie</Text>
+              </>
+            )}
+          </Pressable>
+        ) : null}
       </View>
 
       <View style={styles.divider}>
@@ -148,6 +181,16 @@ export function LoginView() {
 }
 
 const styles = StyleSheet.create({
+  biometricLink: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    alignSelf: 'center',
+    marginTop: 4,
+    height: 28,
+  },
+  biometricLinkText: { fontSize: 13.5, fontWeight: '600', color: colors.textMuted },
   card: {
     backgroundColor: colors.surface,
     borderRadius: 14,

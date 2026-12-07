@@ -32,7 +32,20 @@ export function CollectionTile({ collection }: { collection: CollectionSummary }
 }
 
 const styles = StyleSheet.create({
-  card: { flex: 1, minHeight: 132, borderRadius: 16, padding: 14, justifyContent: 'flex-end', gap: 3 },
+  card: {
+    flex: 1,
+    minHeight: 132,
+    borderRadius: 16,
+    borderCurve: 'continuous',
+    padding: 14,
+    justifyContent: 'flex-end',
+    gap: 3,
+    shadowColor: '#0F172A',
+    shadowOpacity: 0.12,
+    shadowRadius: 10,
+    shadowOffset: { width: 0, height: 5 },
+    elevation: 3,
+  },
   pressed: { opacity: 0.92 },
   icon: {
     position: 'absolute',
@@ -41,6 +54,7 @@ const styles = StyleSheet.create({
     width: 34,
     height: 34,
     borderRadius: 10,
+    borderCurve: 'continuous',
     padding: 6,
     alignItems: 'center',
     justifyContent: 'center',

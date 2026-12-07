@@ -16,6 +16,6 @@ export type AvailableDiscount = {
 export const useGetAvailableDiscount = () =>
   useQuery({
     queryKey: ['GET_AVAILABLE_DISCOUNT'],
-    queryFn: async (): Promise<AvailableDiscount | null> =>
-      (await axios.get<{ availableDiscount: AvailableDiscount | null }>('/available-discount')).data.availableDiscount,
+    queryFn: async ({ signal }): Promise<AvailableDiscount | null> =>
+      (await axios.get<{ availableDiscount: AvailableDiscount | null }>('/available-discount', { signal })).data.availableDiscount,
   });

@@ -10,8 +10,8 @@ export type ReturnableItem = { id: number; title: string | null; quantity: numbe
 export const useGetReturnableItems = (orderUid?: string) =>
   useQuery({
     queryKey: ['order-items-by-uid', orderUid],
-    queryFn: async (): Promise<{ items: ReturnableItem[]; acceptStoreCredit: boolean }> => {
-      const { data } = await axios.get(`/orders/uid/${encodeURIComponent(orderUid as string)}/items`);
+    queryFn: async ({ signal }): Promise<{ items: ReturnableItem[]; acceptStoreCredit: boolean }> => {
+      const { data } = await axios.get(`/orders/uid/${encodeURIComponent(orderUid as string)}/items`, { signal });
       return { items: data?.items ?? [], acceptStoreCredit: data?.acceptStoreCredit ?? true };
     },
     enabled: !!orderUid,

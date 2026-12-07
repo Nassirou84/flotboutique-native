@@ -19,6 +19,7 @@ const SLIDES: HeroSlide[] = [
   {
     id: 'neuf',
     badge: 'NEUF SCELLÉ',
+    icon: 'shield-checkmark',
     title: 'Garantie 6 mois',
     subtitle: '6 mois de garantie sur tous les neufs',
     cta: 'Voir les neufs',
@@ -27,6 +28,7 @@ const SLIDES: HeroSlide[] = [
   {
     id: 'recond',
     badge: 'RECONDITIONNÉ A+',
+    icon: 'checkmark-done',
     title: 'Testé en 40 points',
     subtitle: 'Atelier Cocody, garantie 45 jours incluse',
     cta: 'Voir les reconditionnés',

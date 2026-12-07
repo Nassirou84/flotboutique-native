@@ -1,7 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useGetOrder } from '@/api/order/orders';
@@ -97,8 +98,7 @@ export function ReturnRequestView() {
           </Pressable>
         </ScrollView>
       ) : (
-        <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-          <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+        <KeyboardAwareScrollView style={styles.flex} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" bottomOffset={24}>
             <Text style={styles.muted}>
               Vous disposez de 10 jours après la livraison. Les articles doivent être retournés dans leur emballage d’origine.
             </Text>
@@ -196,8 +196,7 @@ export function ReturnRequestView() {
             <Pressable onPress={submit} disabled={sending || items.length === 0} style={[styles.primary, (sending || items.length === 0) && styles.disabled]} accessibilityRole="button">
               {sending ? <ActivityIndicator color={colors.surface} /> : <Text style={styles.primaryText}>Envoyer la demande de retour</Text>}
             </Pressable>
-          </ScrollView>
-        </KeyboardAvoidingView>
+        </KeyboardAwareScrollView>
       )}
     </SafeAreaView>
   );

@@ -17,18 +17,17 @@ export const useUserOrders = ({
 }) =>
   useQuery({
     queryKey: ['GET_USER_ORDERS', userId, page, filters],
-    queryFn: async (): Promise<Order[]> => {
-      const response = await axios.get(`/customer/${userId}/orders`, { params: { page, ...filters } });
+    queryFn: async ({ signal }): Promise<Order[]> => {
+      const response = await axios.get(`/customer/${userId}/orders`, { params: { page, ...filters }, signal });
       return response.data['member'];
     },
     enabled: enabled && !!userId,
-    retryDelay: 20_000,
   });
 
 export const useGetOrder = (id?: string) =>
   useQuery({
     queryKey: ['GET_ORDER', id],
-    queryFn: async (): Promise<Order> => (await axios.get(`/orders/${id}`)).data,
+    queryFn: async ({ signal }): Promise<Order> => (await axios.get(`/orders/${id}`, { signal })).data,
     enabled: !!id,
   });
 
@@ -53,8 +52,8 @@ export type OrderReceipt = {
 export const useGetOrderReceipt = (uid?: string) =>
   useQuery({
     queryKey: ['GET_ORDER_RECEIPT', uid],
-    queryFn: async (): Promise<OrderReceipt> =>
-      (await axios.get(`/orders/${uid}/receipt`, { params: { accessToken: 'self' } })).data,
+    queryFn: async ({ signal }): Promise<OrderReceipt> =>
+      (await axios.get(`/orders/${uid}/receipt`, { params: { accessToken: 'self' }, signal })).data,
     enabled: !!uid,
     // 404 when the order has no payment record: not worth retrying.
     retry: false,
@@ -74,8 +73,8 @@ export const useInfiniteUserOrders = ({
   useInfiniteQuery({
     queryKey: ['GET_USER_ORDERS', userId, 'infinite', filters],
     initialPageParam: 1,
-    queryFn: async ({ pageParam }): Promise<Order[]> => {
-      const response = await axios.get(`/customer/${userId}/orders`, { params: { page: pageParam, ...filters } });
+    queryFn: async ({ pageParam, signal }): Promise<Order[]> => {
+      const response = await axios.get(`/customer/${userId}/orders`, { params: { page: pageParam, ...filters }, signal });
       return response.data['member'];
     },
     getNextPageParam: (lastPage, pages) => (lastPage.length < ORDERS_PAGE_SIZE ? undefined : pages.length + 1),
@@ -87,9 +86,8 @@ export type OrderSummary = { totalOrders: number; activeOrders: number; totalSpe
 export const useGetOrderSummary = (userId: number) =>
   useQuery({
     queryKey: ['GET_ORDER_SUMMARY', userId],
-    queryFn: async (): Promise<OrderSummary> => (await axios.get('/order/summary')).data,
+    queryFn: async ({ signal }): Promise<OrderSummary> => (await axios.get('/order/summary', { signal })).data,
     enabled: !!userId,
-    retryDelay: 20_000,
   });
 
 export type PromoCodeResult = {

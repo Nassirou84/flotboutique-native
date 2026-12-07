@@ -22,8 +22,8 @@ export type ProductRatingsPage = { items: ProductRating[]; page: number; itemsPe
 export const useGetProductRatings = (productUid?: string, itemsPerPage = 5) =>
   useInfiniteQuery({
     queryKey: ['product-ratings', productUid],
-    queryFn: async ({ pageParam }): Promise<ProductRatingsPage> =>
-      (await axios.get(`/products/${encodeURIComponent(productUid as string)}/ratings`, { params: { page: pageParam, itemsPerPage } })).data,
+    queryFn: async ({ pageParam, signal }): Promise<ProductRatingsPage> =>
+      (await axios.get(`/products/${encodeURIComponent(productUid as string)}/ratings`, { params: { page: pageParam, itemsPerPage }, signal })).data,
     initialPageParam: 1,
     getNextPageParam: (last) => (last.page < last.totalPages ? last.page + 1 : undefined),
     enabled: !!productUid,

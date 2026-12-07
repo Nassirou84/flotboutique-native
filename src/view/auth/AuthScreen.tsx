@@ -1,7 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import type { ReactNode } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { BrandLogo } from '@/components/BrandLogo';
@@ -36,29 +37,29 @@ export function AuthScreen({ title, subtitle, variant = 'centered', children }: 
         </View>
       </View>
 
-      <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <ScrollView
-          contentContainerStyle={styles.content}
-          keyboardShouldPersistTaps="handled"
-          showsVerticalScrollIndicator={false}>
-          <View style={[styles.hero, plain && styles.heroPlain]}>
-            {plain ? null : (
-              <>
-                <View style={styles.logoOuter}>
-                  <BrandLogo size={60} />
-                </View>
-                <View style={styles.badge}>
-                  <View style={styles.badgeDot} />
-                  <Text style={styles.badgeText}>FLOT BOUTIQUE ABIDJAN</Text>
-                </View>
-              </>
-            )}
-            <Text style={[styles.title, plain && styles.titlePlain]}>{title}</Text>
-            <Text style={[styles.subtitle, plain && styles.subtitlePlain]}>{subtitle}</Text>
-          </View>
-          {children}
-        </ScrollView>
-      </KeyboardAvoidingView>
+      <KeyboardAwareScrollView
+        style={styles.flex}
+        contentContainerStyle={styles.content}
+        keyboardShouldPersistTaps="handled"
+        bottomOffset={24}
+        showsVerticalScrollIndicator={false}>
+        <View style={[styles.hero, plain && styles.heroPlain]}>
+          {plain ? null : (
+            <>
+              <View style={styles.logoOuter}>
+                <BrandLogo size={60} />
+              </View>
+              <View style={styles.badge}>
+                <View style={styles.badgeDot} />
+                <Text style={styles.badgeText}>FLOT BOUTIQUE ABIDJAN</Text>
+              </View>
+            </>
+          )}
+          <Text style={[styles.title, plain && styles.titlePlain]}>{title}</Text>
+          <Text style={[styles.subtitle, plain && styles.subtitlePlain]}>{subtitle}</Text>
+        </View>
+        {children}
+      </KeyboardAwareScrollView>
     </SafeAreaView>
   );
 }

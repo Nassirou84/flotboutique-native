@@ -11,8 +11,8 @@ import { notifyError, notifySuccess } from '@/utils/notify';
 const LABEL = Platform.OS === 'ios' ? 'Face ID' : 'votre empreinte digitale';
 
 export function BiometricSettingsView() {
-  const { user, loading, biometricAvailable, biometricEnabled, setBiometricEnabled, unlockWithBiometrics } = useAuth();
-  // Shows the requested state right away while the prompt/save runs, then falls back to what it stored.
+  const { user, loading, biometricAvailable, biometricEnabled, setBiometricEnabled } = useAuth();
+  // Shows the requested state right away while the save runs, then falls back to what it stored.
   const [pending, setPending] = useState<boolean | null>(null);
 
   if (!loading && !user) return <Redirect href="/compte" />;
@@ -21,17 +21,15 @@ export function BiometricSettingsView() {
 
   const toggle = async (value: boolean) => {
     if (value) {
-      // Confirm the device can actually authenticate before relying on it to unlock the app later.
-      const confirmed = await unlockWithBiometrics();
-      if (!confirmed) {
-        notifyError('Impossible de vous identifier. Réessayez.');
-        return;
-      }
+      // There's no password to store from here: it's only ever captured at the moment of a password
+      // sign-in, via the prompt shown right after logging in.
+      notifyError('Connectez-vous avec votre mot de passe pour activer cette option.', 'Pas encore disponible');
+      return;
     }
     setPending(value);
     try {
-      await setBiometricEnabled(value);
-      notifySuccess(value ? 'Déverrouillage biométrique activé.' : 'Déverrouillage biométrique désactivé.');
+      await setBiometricEnabled(false);
+      notifySuccess('Connexion biométrique désactivée.');
     } finally {
       setPending(null);
     }
@@ -48,7 +46,7 @@ export function BiometricSettingsView() {
           accessibilityLabel="Retour">
           <Ionicons name="arrow-back" size={24} color={colors.text} />
         </Pressable>
-        <Text style={styles.title}>Verrouillage biométrique</Text>
+        <Text style={styles.title}>Connexion biométrique</Text>
       </View>
 
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
@@ -58,21 +56,22 @@ export function BiometricSettingsView() {
               <Ionicons name="finger-print" size={22} color={colors.primary} />
             </View>
             <View style={styles.toggleText}>
-              <Text style={styles.cardTitle}>Déverrouillage par {LABEL}</Text>
-              <Text style={[styles.status, enabled && styles.statusOn]}>{enabled ? 'Activé' : 'Désactivé'}</Text>
+              <Text style={styles.cardTitle}>Connexion par {LABEL}</Text>
+              <Text style={[styles.status, enabled && styles.statusOn]}>{enabled ? 'Activée' : 'Désactivée'}</Text>
             </View>
             <Switch
               value={enabled}
               onValueChange={toggle}
-              disabled={pending !== null || !biometricAvailable}
+              disabled={pending !== null || (!enabled && !biometricAvailable)}
               trackColor={{ true: colors.primary }}
-              accessibilityLabel={`Déverrouillage par ${LABEL}`}
+              accessibilityLabel={`Connexion par ${LABEL}`}
             />
           </View>
 
           <Text style={styles.description}>
-            Une fois activé, retrouvez votre compte au lancement de l’application avec {LABEL} au lieu de rester connecté
-            sans vérification. Votre mot de passe n’est jamais enregistré sur l’appareil.
+            Une fois activée, reconnectez-vous sur l’écran de connexion avec {LABEL} au lieu de ressaisir votre mot de
+            passe. Activez-la en vous connectant normalement : l’application vous le proposera après votre prochaine
+            connexion par mot de passe.
           </Text>
 
           {!biometricAvailable ? (

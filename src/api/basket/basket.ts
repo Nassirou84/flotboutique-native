@@ -33,8 +33,8 @@ export const getUserBasketQueryKey = (userId: number) => ['userBasket', userId];
 export const useGetUserBasket = (userId: number) =>
   useQuery({
     queryKey: getUserBasketQueryKey(userId),
-    queryFn: async () => {
-      const response = await axios.get(`/customer/${userId}/baskets`);
+    queryFn: async ({ signal }) => {
+      const response = await axios.get(`/customer/${userId}/baskets`, { signal });
       // The API answers a plain array ([basket], or [] before the first add); older versions wrapped it in `member`.
       const list: Basket[] = Array.isArray(response.data) ? response.data : (response.data?.member ?? []);
       // null, not undefined: React Query refuses undefined data.
@@ -48,9 +48,10 @@ export const useGetUserBasket = (userId: number) =>
 
 export const GUEST_BASKET_QUERY_KEY = ['guestBasket'];
 
-export const getGuestBasket = async () => (await axios.get('/guest/basket')).data;
+export const getGuestBasket = async (signal?: AbortSignal) => (await axios.get('/guest/basket', { signal })).data;
 
-export const useGetGuestBasket = () => useQuery({ queryKey: GUEST_BASKET_QUERY_KEY, queryFn: getGuestBasket });
+export const useGetGuestBasket = () =>
+  useQuery({ queryKey: GUEST_BASKET_QUERY_KEY, queryFn: ({ signal }) => getGuestBasket(signal) });
 
 export const useMergeGuestBasket = () =>
   useMutation({ mutationFn: async () => (await axios.post('/basket/merge-guest-basket', {})).data });

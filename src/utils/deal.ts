@@ -36,3 +36,34 @@ export const timeLeft = (endsAt: string | null | undefined, now: number = Date.n
   const minutes = Math.floor(ms / 60000);
   return { days: Math.floor(minutes / 1440), hours: Math.floor((minutes % 1440) / 60), minutes: minutes % 60 };
 };
+
+const DAY_MS = 86_400_000;
+
+export type DealClock = {
+  days: number;
+  hours: number;
+  minutes: number;
+  seconds: number;
+  /** Share of the deal's window still to run, 1 at the start, 0 at the end. */
+  left: number;
+  /** In its last 24 hours. */
+  lastHours: boolean;
+  ended: boolean;
+};
+
+/** Full ticking clock for a deal, down to the second, with the fuse share and "last hours" state — like the storefront's. */
+export const dealClock = (startsAt: string, endsAt: string, now: number = Date.now()): DealClock => {
+  const start = new Date(startsAt).getTime();
+  const end = new Date(endsAt).getTime();
+  const ms = Math.max(0, end - now);
+  const total = end - start;
+  return {
+    days: Math.floor(ms / DAY_MS),
+    hours: Math.floor((ms % DAY_MS) / 3_600_000),
+    minutes: Math.floor((ms % 3_600_000) / 60_000),
+    seconds: Math.floor((ms % 60_000) / 1000),
+    left: total > 0 ? Math.min(1, ms / total) : 0,
+    lastHours: ms > 0 && ms < DAY_MS,
+    ended: ms === 0,
+  };
+};

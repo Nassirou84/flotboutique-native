@@ -8,35 +8,45 @@ import { getAuthenticatedUser } from '@/api/user/get-authenticated-user';
 import { refreshTokenRequest, type SessionResponse } from '@/api/user/refresh-token';
 import type { Address, User } from '@/types/user';
 
-import { getBiometricEnabled, isBiometricAvailable, promptBiometricUnlock, setBiometricEnabled } from './biometric-store';
+import {
+  clearBiometricCredentials,
+  getBiometricCredentials,
+  getBiometricEnabled,
+  isBiometricAvailable,
+  promptBiometricUnlock,
+  saveBiometricCredentials,
+  setBiometricEnabled as setBiometricEnabledStore,
+} from './biometric-store';
 import { getFingerprint } from './device';
 import { clearRefreshToken, getRefreshToken, saveRefreshToken } from './refresh-token-store';
 import { isValidToken, setSession } from './utils';
 
-type State = { loading: boolean; user: User | null; is2FaRequired: boolean; locked: boolean };
+type State = { loading: boolean; user: User | null; is2FaRequired: boolean; justAuthenticated: boolean };
 
 type Action =
-  | { type: 'INITIAL'; user: User | null; locked: boolean }
-  | { type: 'LOGIN'; user: User }
+  | { type: 'INITIAL'; user: User | null }
+  // `interactive` is true for a sign-in the user just performed (password, 2FA, Google, register), false for
+  // the silent token refresh on launch: only the former should trigger the "enable biometric login?" prompt.
+  | { type: 'LOGIN'; user: User; interactive: boolean }
   | { type: 'UPDATE_USER'; fields: Partial<User> }
   | { type: 'TFA_REQUIRED' }
-  | { type: 'UNLOCK' }
+  | { type: 'ACK_JUST_AUTHENTICATED' }
   | { type: 'LOGOUT' };
 
 const reducer = (state: State, action: Action): State => {
   switch (action.type) {
     case 'INITIAL':
-      return { loading: false, user: action.user, is2FaRequired: false, locked: action.locked };
+      return { loading: false, user: action.user, is2FaRequired: false, justAuthenticated: false };
     case 'LOGIN':
-      return { ...state, user: action.user, is2FaRequired: false, locked: false };
+      return { ...state, user: action.user, is2FaRequired: false, justAuthenticated: action.interactive };
     case 'UPDATE_USER':
       return state.user ? { ...state, user: { ...state.user, ...action.fields } } : state;
     case 'TFA_REQUIRED':
       return { ...state, user: null, is2FaRequired: true };
-    case 'UNLOCK':
-      return { ...state, locked: false };
+    case 'ACK_JUST_AUTHENTICATED':
+      return { ...state, justAuthenticated: false };
     case 'LOGOUT':
-      return { ...state, user: null, is2FaRequired: false, locked: false };
+      return { ...state, user: null, is2FaRequired: false, justAuthenticated: false };
   }
 };
 
@@ -54,15 +64,27 @@ export type AuthContextType = {
   /** `idToken` comes from a native Google sign-in. */
   loginWithGoogle: (idToken: string) => Promise<void>;
   logout: () => Promise<void>;
-  /** True once a session was restored on launch but is waiting behind the Face ID / fingerprint lock screen. */
-  locked: boolean;
   /** Whether this device can use biometrics at all (hardware + enrolled), regardless of the user's preference. */
   biometricAvailable: boolean;
-  /** Whether the user opted into locking the app behind biometrics. */
+  /** Whether the user opted into biometric login, i.e. whether credentials are currently stored for it. */
   biometricEnabled: boolean;
-  setBiometricEnabled: (enabled: boolean) => Promise<void>;
-  /** Shows the system Face ID / fingerprint prompt; clears `locked` on success. */
+  /** Turning it on requires `credentials`, captured at the moment of a password sign-in (see `pendingPassword`); turning it off drops them. */
+  setBiometricEnabled: (enabled: boolean, credentials?: { email: string; password: string }) => Promise<void>;
+  /** Shows the system Face ID / fingerprint prompt. */
   unlockWithBiometrics: () => Promise<boolean>;
+  /**
+   * Prompts Face ID / fingerprint, then signs in with the stored email + password on success. Resolves to
+   * the email used (so the caller can continue into a 2FA step, same as a manual sign-in) or null if there
+   * are no stored credentials or the user cancelled the prompt. Throws, and drops the stored credentials,
+   * if the server rejects them (e.g. the password changed since).
+   */
+  loginWithBiometrics: () => Promise<string | null>;
+  /** True right after the user signed in interactively (not a silent token refresh); drives the one-time "enable biometric login?" prompt. */
+  justAuthenticated: boolean;
+  /** The password just used for an interactive sign-in, kept in memory only until the enable-biometric-login prompt is acknowledged. */
+  pendingPassword: string | null;
+  /** Call once the prompt has been shown (accepted, declined or dismissed) so it doesn't show again this sign-in. */
+  acknowledgeJustAuthenticated: () => void;
   /** Saves the signed-in user's name and updates `user` with what the server stored. */
   updateProfile: (firstName: string, lastName: string) => Promise<void>;
   updatePhone: (phone: string) => Promise<void>;
@@ -84,10 +106,18 @@ export function useAuth() {
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [state, dispatch] = useReducer(reducer, { loading: true, user: null, is2FaRequired: false, locked: false });
+  const [state, dispatch] = useReducer(reducer, {
+    loading: true,
+    user: null,
+    is2FaRequired: false,
+    justAuthenticated: false,
+  });
   const initialized = useRef(false);
   const [biometricAvailable, setBiometricAvailable] = useState(false);
   const [biometricEnabled, setBiometricEnabledState] = useState(false);
+  // The password of the sign-in that just completed, held only so the post-login "enable biometric login?"
+  // prompt can store it; never persisted, and cleared once that prompt is acknowledged.
+  const [pendingPassword, setPendingPassword] = useState<string | null>(null);
 
   useEffect(() => {
     isBiometricAvailable().then(setBiometricAvailable);
@@ -105,7 +135,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const { access_token, user } = await refreshTokenRequest();
       if (!access_token || !isValidToken(access_token) || !user) throw new Error('Invalid refresh response');
       setSession(access_token, scheduleRefresh);
-      dispatch({ type: 'LOGIN', user });
+      dispatch({ type: 'LOGIN', user, interactive: false });
     } catch {
       // The refresh token is no longer valid: drop the session.
       setSession(null);
@@ -123,21 +153,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     initialized.current = true;
 
     (async () => {
-      const enabled = await getBiometricEnabled();
+      // Self-heal: a device that had the old "lock every launch" flag set, or lost its SecureStore entry,
+      // should fall back to signed-out rather than claim biometric login is ready when it has no credentials.
+      const [flagEnabled, credentials] = await Promise.all([getBiometricEnabled(), getBiometricCredentials()]);
+      const enabled = flagEnabled && !!credentials;
+      if (flagEnabled !== enabled) await setBiometricEnabledStore(enabled);
       setBiometricEnabledState(enabled);
 
       try {
         const { access_token, user } = await refreshTokenRequest();
         if (access_token && isValidToken(access_token) && user) {
           setSession(access_token, scheduleRefresh);
-          // A restored session stays behind the lock screen until the user passes Face ID / fingerprint.
-          dispatch({ type: 'INITIAL', user, locked: enabled && (await isBiometricAvailable()) });
+          dispatch({ type: 'INITIAL', user });
           return;
         }
       } catch {
         // No session yet: continue as a guest.
       }
-      dispatch({ type: 'INITIAL', user: null, locked: false });
+      dispatch({ type: 'INITIAL', user: null });
     })();
   }, [scheduleRefresh]);
 
@@ -151,13 +184,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (!refresh_token) throw new Error(fallbackMessage);
       await saveRefreshToken(refresh_token);
       setSession(access_token, scheduleRefresh);
-      dispatch({ type: 'LOGIN', user });
+      dispatch({ type: 'LOGIN', user, interactive: true });
     },
     [scheduleRefresh],
   );
 
   const login = useCallback<AuthContextType['login']>(
     async (email, password) => {
+      // Held until the session actually starts (directly, or after a 2FA step below), so the post-login
+      // "enable biometric login?" prompt can offer to store it without asking the user to retype it.
+      setPendingPassword(password);
       try {
         const fingerprint = await getFingerprint();
         const { data } = await axios.post(endpoints.auth.login, { email, password, fingerprint });
@@ -167,6 +203,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           dispatch({ type: 'TFA_REQUIRED' });
           return;
         }
+        setPendingPassword(null);
         throw error;
       }
     },
@@ -175,6 +212,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const loginWithGoogle = useCallback<AuthContextType['loginWithGoogle']>(
     async (idToken) => {
+      // No password involved: make sure a leftover one from an abandoned password attempt isn't offered.
+      setPendingPassword(null);
       const { data } = await axios.post(endpoints.auth.googleLogin, { id_token: idToken });
       await startSession(data, data.message || 'Login with Google failed');
     },
@@ -198,9 +237,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const register = useCallback<AuthContextType['register']>(
     async (email, password, firstName, lastName) => {
-      const fingerprint = await getFingerprint();
-      const { data } = await axios.post(endpoints.auth.register, { email, password, firstName, lastName, fingerprint });
-      await startSession(data, data.message || 'Registration failed');
+      setPendingPassword(password);
+      try {
+        const fingerprint = await getFingerprint();
+        const { data } = await axios.post(endpoints.auth.register, { email, password, firstName, lastName, fingerprint });
+        await startSession(data, data.message || 'Registration failed');
+      } catch (error) {
+        setPendingPassword(null);
+        throw error;
+      }
     },
     [startSession],
   );
@@ -256,29 +301,61 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     dispatch({ type: 'UPDATE_USER', fields: await getAuthenticatedUser() });
   }, []);
 
-  const setBiometricPreference = useCallback<AuthContextType['setBiometricEnabled']>(async (enabled) => {
-    await setBiometricEnabled(enabled);
+  const setBiometricPreference = useCallback<AuthContextType['setBiometricEnabled']>(async (enabled, credentials) => {
+    if (enabled) {
+      // There is nothing to log back in with otherwise: the password is only ever available right after
+      // the user typed it (see `pendingPassword`), never re-derivable later from Settings.
+      if (!credentials) return;
+      await saveBiometricCredentials(credentials.email, credentials.password);
+    } else {
+      await clearBiometricCredentials();
+    }
+    await setBiometricEnabledStore(enabled);
     setBiometricEnabledState(enabled);
   }, []);
 
-  const unlockWithBiometrics = useCallback<AuthContextType['unlockWithBiometrics']>(async () => {
-    const success = await promptBiometricUnlock();
-    if (success) dispatch({ type: 'UNLOCK' });
-    return success;
+  const unlockWithBiometrics = useCallback<AuthContextType['unlockWithBiometrics']>(async () => promptBiometricUnlock(), []);
+
+  const loginWithBiometrics = useCallback<AuthContextType['loginWithBiometrics']>(async () => {
+    const credentials = await getBiometricCredentials();
+    if (!credentials) return null;
+    if (!(await promptBiometricUnlock())) return null;
+    try {
+      await login(credentials.email, credentials.password);
+      // Biometric login is already enabled (that's why this ran), so there's nothing to offer: don't leave
+      // the password `login` just stashed sitting in memory waiting for a prompt that will never show.
+      setPendingPassword(null);
+      return credentials.email;
+    } catch (error) {
+      // The stored password no longer works (changed elsewhere, revoked, etc.): drop it rather than keep
+      // failing silently on every future launch.
+      await clearBiometricCredentials();
+      await setBiometricEnabledStore(false);
+      setBiometricEnabledState(false);
+      throw error;
+    }
+  }, [login]);
+
+  const acknowledgeJustAuthenticated = useCallback(() => {
+    setPendingPassword(null);
+    dispatch({ type: 'ACK_JUST_AUTHENTICATED' });
   }, []);
 
   const value = useMemo<AuthContextType>(
     () => ({
       user: state.user,
       loading: state.loading,
-      authenticated: !state.loading && !!state.user && !state.locked,
+      authenticated: !state.loading && !!state.user,
       unauthenticated: !state.loading && !state.user,
       is2FaRequired: state.is2FaRequired,
-      locked: state.locked,
       biometricAvailable,
       biometricEnabled,
       setBiometricEnabled: setBiometricPreference,
       unlockWithBiometrics,
+      loginWithBiometrics,
+      justAuthenticated: state.justAuthenticated,
+      pendingPassword,
+      acknowledgeJustAuthenticated,
       login,
       register,
       confirm2FA,
@@ -296,8 +373,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       state,
       biometricAvailable,
       biometricEnabled,
+      pendingPassword,
       setBiometricPreference,
       unlockWithBiometrics,
+      loginWithBiometrics,
+      acknowledgeJustAuthenticated,
       login,
       register,
       confirm2FA,

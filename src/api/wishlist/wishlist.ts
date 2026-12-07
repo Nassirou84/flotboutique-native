@@ -11,9 +11,9 @@ export const useGetUserWishlist = (userId: number) =>
     queryKey: getUserWishlistQueryKey(userId),
     enabled: !!userId,
     staleTime: 0,
-    queryFn: async (): Promise<{ member: WishlistItem[] }> => {
+    queryFn: async ({ signal }): Promise<{ member: WishlistItem[] }> => {
       try {
-        return (await axios.get(`/customer/${userId}/wishlists`)).data;
+        return (await axios.get(`/customer/${userId}/wishlists`, { signal })).data;
       } catch (error) {
         throw new Error(getErrorMessage(error, 'Une erreur est survenue lors de la récupération de la liste de souhaits.'));
       }

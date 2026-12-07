@@ -18,8 +18,8 @@ export const CURRENCY_QUERY_KEY = ['GET_CURRENCY'] as const;
 export const useGetCurrency = () =>
   useQuery({
     queryKey: CURRENCY_QUERY_KEY,
-    queryFn: async (): Promise<CurrencyInfo> => {
-      const { data } = await axios.get('/currency');
+    queryFn: async ({ signal }): Promise<CurrencyInfo> => {
+      const { data } = await axios.get('/currency', { signal });
       if (typeof data?.currency !== 'string' || data.currency.trim() === '') {
         throw new Error('GET /currency returned no currency');
       }

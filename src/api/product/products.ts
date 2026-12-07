@@ -1,4 +1,5 @@
 import { keepPreviousData, useInfiniteQuery, useQuery } from '@tanstack/react-query';
+import { isCancel } from 'axios';
 
 import axios from '@/api/client';
 import type { Product } from '@/types/product';
@@ -55,7 +56,7 @@ const SEARCH_ORDERS: Record<ProductSort, string> = {
   'price-desc': 'price_desc',
 };
 
-export const getAllProducts = async (page: number, filters: GetAllProductsFilters): Promise<ProductsPage> => {
+export const getAllProducts = async (page: number, filters: GetAllProductsFilters, signal?: AbortSignal): Promise<ProductsPage> => {
   const params = new URLSearchParams();
   params.append('page', page.toString());
   params.append('isAvailable', '1');
@@ -71,7 +72,7 @@ export const getAllProducts = async (page: number, filters: GetAllProductsFilter
   if (filters.subcategory) params.append('subcategory.title', filters.subcategory);
 
   const sort = filters.sort && filters.sort !== 'relevance' ? filters.sort : 'newest';
-  const response = await axios.get(`/products?${params.toString()}&order${ORDER_CLAUSES[sort]}`);
+  const response = await axios.get(`/products?${params.toString()}&order${ORDER_CLAUSES[sort]}`, { signal });
   return { products: response.data['member'], totalItems: response.data['totalItems'] };
 };
 
@@ -124,7 +125,7 @@ const searchHitToProduct = (hit: SearchHit): Product => ({
 });
 
 /** GET /api/search/products (Elasticsearch): typo-tolerant search, relevance order and facets. */
-export const searchProducts = async (page: number, filters: GetAllProductsFilters): Promise<ProductsPage> => {
+export const searchProducts = async (page: number, filters: GetAllProductsFilters, signal?: AbortSignal): Promise<ProductsPage> => {
   const params: Record<string, string | string[]> = { page: String(page) };
   if (filters.itemsPerPage) params.itemsPerPage = String(filters.itemsPerPage);
   if (filters.title?.trim()) params.q = filters.title.trim();
@@ -149,7 +150,7 @@ export const searchProducts = async (page: number, filters: GetAllProductsFilter
 
   const { data } = await axios.get<{ totalItems: number; member: SearchHit[]; filters?: SearchFilter[]; keywords?: string[] }>(
     '/search/products',
-    { params },
+    { params, signal },
   );
   return {
     products: data.member.map(searchHitToProduct),
@@ -163,17 +164,21 @@ export const searchProducts = async (page: number, filters: GetAllProductsFilter
 const RETRY_SEARCH_AFTER_MS = 5 * 60 * 1000;
 let searchUnavailableUntil = 0;
 
-export const searchProductsWithFallback = async (page: number, filters: GetAllProductsFilters): Promise<ProductsPage> => {
+export const searchProductsWithFallback = async (page: number, filters: GetAllProductsFilters, signal?: AbortSignal): Promise<ProductsPage> => {
+  // Collections and deal campaigns only exist on the search engine: there's no catalogue fallback for them, so
+  // always call it directly rather than honoring the "down" cooldown below (that cooldown exists to avoid
+  // retrying when the plain catalogue can serve the request instead — it never can here).
+  if (filters.collection || filters.deal) return searchProducts(page, filters, signal);
+
   if (Date.now() >= searchUnavailableUntil) {
     try {
-      return await searchProducts(page, filters);
-    } catch {
+      return await searchProducts(page, filters, signal);
+    } catch (error) {
+      if (isCancel(error)) throw error;
       searchUnavailableUntil = Date.now() + RETRY_SEARCH_AFTER_MS;
     }
   }
-  // Collections and deal campaigns only exist on the search engine.
-  if (filters.collection || filters.deal) return { products: [], totalItems: 0 };
-  return getAllProducts(page, filters);
+  return getAllProducts(page, filters, signal);
 };
 
 /** Products like this one (search engine), else the rest of its category. */
@@ -181,19 +186,21 @@ export const useSimilarProducts = (productId?: number, category?: string) =>
   useQuery({
     queryKey: ['SIMILAR_PRODUCTS', productId, category],
     enabled: !!productId,
-    queryFn: async (): Promise<Product[]> => {
+    queryFn: async ({ signal }): Promise<Product[]> => {
       if (Date.now() >= searchUnavailableUntil) {
         try {
           const { data } = await axios.get<{ totalItems: number; member: SearchHit[] }>(`/search/products/${productId}/similar`, {
             params: { page: '1', itemsPerPage: '12' },
+            signal,
           });
           if (data.totalItems > 0) return data.member.map(searchHitToProduct);
         } catch (error) {
+          if (isCancel(error)) throw error;
           if ((error as { status?: number })?.status !== 404) searchUnavailableUntil = Date.now() + RETRY_SEARCH_AFTER_MS;
         }
       }
       if (!category) return [];
-      const catalog = await getAllProducts(1, { category });
+      const catalog = await getAllProducts(1, { category }, signal);
       return catalog.products.filter((p) => p.id !== productId).slice(0, 12);
     },
   });
@@ -201,7 +208,7 @@ export const useSimilarProducts = (productId?: number, category?: string) =>
 export const useGetProducts = (filters: GetAllProductsFilters = {}) =>
   useInfiniteQuery({
     queryKey: ['GET_ALL_PRODUCTS', filters],
-    queryFn: ({ pageParam }) => searchProductsWithFallback(pageParam, filters),
+    queryFn: ({ pageParam, signal }) => searchProductsWithFallback(pageParam, filters, signal),
     initialPageParam: 1,
     // Keep the list on screen while a new filter or sort loads, instead of flashing the loader.
     placeholderData: keepPreviousData,
@@ -218,8 +225,8 @@ export const useGetProducts = (filters: GetAllProductsFilters = {}) =>
 export const useSearchFacets = (filters: GetAllProductsFilters, enabled = true) =>
   useQuery({
     queryKey: ['SEARCH_FACETS', filters],
-    queryFn: async () => {
-      const page = await searchProducts(1, { ...filters, itemsPerPage: 1 });
+    queryFn: async ({ signal }) => {
+      const page = await searchProducts(1, { ...filters, itemsPerPage: 1 }, signal);
       return { facets: page.filters ?? [], totalItems: page.totalItems };
     },
     enabled,
@@ -229,9 +236,9 @@ export const useSearchFacets = (filters: GetAllProductsFilters, enabled = true) 
     retry: false,
   });
 
-export const getProductBySlug = async (slug: string): Promise<Product | null> => {
+export const getProductBySlug = async (slug: string, signal?: AbortSignal): Promise<Product | null> => {
   try {
-    const response = await axios.get(`/products/get-one-product?slug=${encodeURIComponent(slug)}`);
+    const response = await axios.get(`/products/get-one-product?slug=${encodeURIComponent(slug)}`, { signal });
     return (response.data['member']?.[0] as Product | undefined) ?? null;
   } catch (error) {
     if ((error as { status?: number })?.status === 404) return null;
@@ -242,6 +249,6 @@ export const getProductBySlug = async (slug: string): Promise<Product | null> =>
 export const useGetProduct = (slug?: string) =>
   useQuery({
     queryKey: ['GET_PRODUCT', slug],
-    queryFn: () => getProductBySlug(slug as string),
+    queryFn: ({ signal }) => getProductBySlug(slug as string, signal),
     enabled: !!slug,
   });

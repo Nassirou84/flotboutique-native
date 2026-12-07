@@ -66,7 +66,19 @@ export function CollectionSpotlight({ collection }: { collection: CollectionSumm
 }
 
 const styles = StyleSheet.create({
-  card: { marginHorizontal: 16, padding: 18, borderRadius: 20, overflow: 'hidden', gap: 12 },
+  card: {
+    marginHorizontal: 16,
+    padding: 18,
+    borderRadius: 20,
+    borderCurve: 'continuous',
+    overflow: 'hidden',
+    gap: 12,
+    shadowColor: '#0F172A',
+    shadowOpacity: 0.16,
+    shadowRadius: 14,
+    shadowOffset: { width: 0, height: 8 },
+    elevation: 5,
+  },
   pressed: { opacity: 0.95 },
   glow: {
     ...StyleSheet.absoluteFill,
@@ -80,6 +92,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 6,
     borderRadius: 8,
+    borderCurve: 'continuous',
     backgroundColor: '#F0D9A8',
   },
   badgeText: { color: '#2E1F4D', fontSize: 11.5, fontWeight: '800' },
@@ -88,6 +101,7 @@ const styles = StyleSheet.create({
     width: 52,
     height: 52,
     borderRadius: 14,
+    borderCurve: 'continuous',
     padding: 9,
     alignItems: 'center',
     justifyContent: 'center',
@@ -99,7 +113,7 @@ const styles = StyleSheet.create({
   count: { fontSize: 13, fontWeight: '600', color: colors.surface, opacity: 0.85 },
   description: { fontSize: 13.5, lineHeight: 19, color: colors.surface, opacity: 0.92 },
   photos: { flexDirection: 'row', gap: 8 },
-  photo: { flex: 1, maxWidth: 76, aspectRatio: 1, borderRadius: 12, overflow: 'hidden', backgroundColor: colors.imageBg },
+  photo: { flex: 1, maxWidth: 76, aspectRatio: 1, borderRadius: 12, borderCurve: 'continuous', overflow: 'hidden', backgroundColor: colors.imageBg },
   cta: {
     alignSelf: 'flex-start',
     marginTop: 2,
@@ -109,6 +123,7 @@ const styles = StyleSheet.create({
     height: 42,
     paddingHorizontal: 16,
     borderRadius: 11,
+    borderCurve: 'continuous',
     backgroundColor: '#fff',
   },
   ctaText: { fontSize: 13.5, fontWeight: '800', color: colors.text },

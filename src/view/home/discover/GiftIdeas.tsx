@@ -34,6 +34,7 @@ function BudgetTile({ min, max }: { min?: number; max: number }) {
     <DiscoverTile
       icon="gift-outline"
       tone={BUDGET_TONE}
+      tint
       title={title}
       count={data?.totalItems ?? null}
       loadingCount={isLoading}
@@ -67,13 +68,14 @@ export function GiftIdeas({ facets, loading }: Props) {
           </View>
         ))}
       </Strip>
-      <Text style={styles.label}>Par personne</Text>
+      <Text style={[styles.label, styles.secondLabel]}>Par personne</Text>
       <Strip>
         {PEOPLE.map((p) => (
           <View key={p.subcategory} style={styles.cell}>
             <DiscoverTile
               icon={p.icon}
               tone={p.tone}
+              tint
               title={p.title}
               count={termCount(facets, 'subcategory', p.subcategory)}
               loadingCount={loading}
@@ -89,6 +91,7 @@ export function GiftIdeas({ facets, loading }: Props) {
 const styles = StyleSheet.create({
   wrap: { gap: 8 },
   label: { fontSize: 12, fontWeight: '700', color: colors.textMuted, textTransform: 'uppercase', letterSpacing: 0.4 },
+  secondLabel: { marginTop: 6 },
   bleed: { marginHorizontal: -16, marginBottom: 6 },
   list: { gap: 10, paddingHorizontal: 16 },
   cell: { width: TILE_WIDTH },
