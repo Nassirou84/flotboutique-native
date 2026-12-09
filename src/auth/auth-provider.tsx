@@ -19,6 +19,7 @@ import {
 } from './biometric-store';
 import { getFingerprint } from './device';
 import { clearRefreshToken, getRefreshToken, saveRefreshToken } from './refresh-token-store';
+import { setSessionRefreshHandler } from './session-refresh';
 import { isValidToken, setSession } from './utils';
 
 type State = { loading: boolean; user: User | null; is2FaRequired: boolean; justAuthenticated: boolean };
@@ -124,28 +125,44 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   // The refresh schedules itself again after each success, so it is reached through a ref.
-  const refreshRef = useRef<() => Promise<void>>(async () => {});
+  const refreshRef = useRef<() => Promise<string | null>>(async () => null);
   const scheduleRefresh = useCallback(() => {
     refreshRef.current();
   }, []);
 
-  // Silently refreshes the access token shortly before it expires, then schedules the next refresh.
-  const refreshSession = useCallback(async () => {
-    try {
-      const { access_token, user } = await refreshTokenRequest();
-      if (!access_token || !isValidToken(access_token) || !user) throw new Error('Invalid refresh response');
-      setSession(access_token, scheduleRefresh);
-      dispatch({ type: 'LOGIN', user, interactive: false });
-    } catch {
-      // The refresh token is no longer valid: drop the session.
-      setSession(null);
-      await clearRefreshToken();
-      dispatch({ type: 'LOGOUT' });
-    }
+  // Concurrent callers (the proactive timer below, and any number of API requests that hit a 401 at
+  // once — see `src/auth/session-refresh.ts`) must share one refresh, same reasoning as the token-level
+  // dedup in `refreshTokenRequest`: a rotated refresh token can only be spent once.
+  const refreshingRef = useRef<Promise<string | null> | null>(null);
+
+  // Silently refreshes the access token — proactively, shortly before it expires, or reactively when
+  // the API comes back with a 401 — then schedules the next proactive refresh. Resolves to the new
+  // access token, or null if the session could not be refreshed (and has been dropped).
+  const refreshSession = useCallback((): Promise<string | null> => {
+    refreshingRef.current ??= (async () => {
+      try {
+        const { access_token, user } = await refreshTokenRequest();
+        if (!access_token || !isValidToken(access_token) || !user) throw new Error('Invalid refresh response');
+        setSession(access_token, scheduleRefresh);
+        dispatch({ type: 'LOGIN', user, interactive: false });
+        return access_token;
+      } catch {
+        // The refresh token is no longer valid: drop the session.
+        setSession(null);
+        await clearRefreshToken();
+        dispatch({ type: 'LOGOUT' });
+        return null;
+      }
+    })().finally(() => {
+      refreshingRef.current = null;
+    });
+    return refreshingRef.current;
   }, [scheduleRefresh]);
 
   useEffect(() => {
     refreshRef.current = refreshSession;
+    setSessionRefreshHandler(refreshSession);
+    return () => setSessionRefreshHandler(null);
   }, [refreshSession]);
 
   useEffect(() => {

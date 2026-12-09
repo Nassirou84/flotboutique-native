@@ -1,6 +1,7 @@
-import { create, type AxiosRequestConfig } from 'axios';
+import { create, type AxiosRequestConfig, type InternalAxiosRequestConfig } from 'axios';
 
 import { signRequest } from '@/auth/device-key';
+import { requestSessionRefresh } from '@/auth/session-refresh';
 import { API_URL } from '@/config';
 
 // The guest basket session still lives in a cookie, so requests must send/receive cookies (React
@@ -64,7 +65,21 @@ axiosInstance.interceptors.request.use(async (config) => {
 // error (4xx, don't retry) from a dropped connection or a 5xx/timeout (retry) without re-parsing axios.
 axiosInstance.interceptors.response.use(
   (res) => res,
-  (error) => {
+  async (error) => {
+    const config = error.config as (InternalAxiosRequestConfig & { _retry?: boolean }) | undefined;
+
+    // The access token expired before the proactive refresh (scheduled ~1min ahead of it, see
+    // `src/auth/utils.ts`) got to run — the app was backgrounded or the device slept through it, most
+    // likely. Refresh once and replay the request with the new token instead of failing it outright.
+    if (error.response?.status === 401 && config && !config._retry && !config.url?.startsWith(MOBILE_AUTH_PREFIX)) {
+      config._retry = true;
+      const accessToken = await requestSessionRefresh();
+      if (accessToken) {
+        config.headers.set('Authorization', `Bearer ${accessToken}`);
+        return axiosInstance(config);
+      }
+    }
+
     if (error.response) {
       const body = error.response.data;
       const payload = body && typeof body === 'object' ? { ...body } : { message: body ?? error.message };
